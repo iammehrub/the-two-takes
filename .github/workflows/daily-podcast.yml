@@ -15,7 +15,7 @@ on:
   schedule:
     # Three-minute long-form episodes: Tuesday, Thursday and Saturday (Bangladesh time).
     # Shorts rendering and publishing remain paused; each long-form episode targets approximately 3 minutes.
-    - cron: '17 8 * * 2,4,6'
+    - cron: '0 8 * * 2,4,6'
       timezone: "Asia/Dhaka"
 
 permissions:

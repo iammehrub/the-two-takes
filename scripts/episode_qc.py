@@ -142,8 +142,14 @@ def create_report(root, script, voice_path, video_path, subtitle_path) -> dict:
     if len(chapter_lines) < 3 or not chapter_lines[0].startswith("00:00"):
         warnings.append("YouTube chapters are missing or incomplete.")
 
-    if word_count < 1250:
-        warnings.append(f"Script is short for the target format ({word_count} words).")
+    if not 330 <= word_count <= 420:
+        errors.append(
+            f"Script length is {word_count} words; the 3-minute format requires 330–420 words."
+        )
+    if video_seconds and not 150 <= video_seconds <= 210:
+        errors.append(
+            f"Final video duration is {video_seconds:.1f}s; the 3-minute target range is 150–210s."
+        )
     if voice_seconds:
         estimated_spoken_seconds = max(1.0, voice_seconds - 7.0)
         estimated_wpm = round(word_count / estimated_spoken_seconds * 60, 1)

@@ -387,13 +387,13 @@ REFERENCE FORMAT: SPEAK ENGLISH WITH CLASS / ENGLISH-LEARNING PODCAST GENRE — 
 - NO INTRO: do not greet or welcome viewers, introduce the hosts or channel, announce the episode, or insert an opening music sting. No spoken branding before the conversation.
 - MAIN CONVERSATION: Himel and Niha should feel like real friends/teachers talking about one continuous topic. Use personal examples, questions, follow-up questions, light disagreement, clarification, and natural reactions. Do not read a lecture.
 - LESSON ARCHITECTURE: Hook -> real conversation -> phrase tour -> speaking/shadowing practice -> recap -> concise sign-off.
-- MAIN DISCUSSION: aim for 0:35–3:00, using one concise real-life example, follow-up questions, gentle disagreement, clarification and natural reactions. Do not let a personal story delay the lesson.
+- MAIN DISCUSSION: aim for 0:25–1:05, using one concise real-life example, follow-up questions, gentle disagreement, clarification and natural reactions. Do not let a personal story delay the lesson.
 - TRANSITION: the production system supplies the short instrumental interlude automatically; do not add a host line saying "music plays".
 - PHRASE TOUR: teach 3–5 useful everyday phrases/words. Mark explanation turns "language_tip"; explain each meaning simply and give a natural example.
 - SPEAKING PRACTICE: include 3–5 practical model phrases with short repeat invitations. Keep each model phrase and its invitation in separate "practice" turns.
 - QUICK TIP: include one memorable rule or common mistake near the end.
 - OUTRO: finish with a brief recap marked "recap", then a friendly sign-off and one specific comment question marked "outro". The production system adds 7 seconds of instrumental fade-out after the final spoken line.
-- Target about 10 minutes at 130–150 words per minute. Avoid padding; keep the hook and outro concise.
+- Target about 3 minutes total, including short practice pauses and the 7-second music tail. Aim for 135–150 spoken words per minute; keep every section concise.
 - PACING: natural conversational English at a comfortable everyday speed, not slow or sleepy. Vary energy with the moment: lively curiosity, relaxed storytelling, quick reactions, thoughtful pauses, and encouraging practice. Change the conversational focus every 45-90 seconds with a new example, question, mini-story, phrase, or practice task.
 - OUTRO: give a short recap of the main lesson and useful language, then a natural practice/subscribe invitation. Never use a long generic outro.
 - VISUALS: preserve the single wide two-host composition throughout; do not use camera cuts, close-ups, or alternate host shots. Use the renderer's changing section labels, speaker-positioned captions, and gold-highlighted target vocabulary to make each learning beat visually clear. Keep the frame uncluttered and never claim B-roll or animation that the renderer does not create.
@@ -453,9 +453,9 @@ TITLE/PACKAGING RULES:
 - Thumbnail text must be truthful to the actual episode.
 
 CONTENT / RETENTION RULES:
-- Write an original 1,300–1,450 word two-host script, aiming for approximately 9–11 minutes of spoken audio before the musical tail. Keep language at A2–B1: short sentences, familiar words, and explain any necessary idiom.
+- Write an original 350–400 word two-host script, aiming for approximately 2:45–3:15 total runtime including practice pauses and the musical tail. Keep language at A2–B1: short sentences, familiar words, and explain any necessary idiom.
 - First 12 seconds: Himel states a relatable learner problem, then gives the concrete one-sentence promise: "By the end of this, you'll be able to ____." No welcome, channel intro, episode announcement, or opening sting. By 30 seconds, the viewer must have heard the first useful phrase or attempted the first listening task.
-- Follow this timed teaching structure: Hook and promise (0:00–0:12); immediate model/example or first listening challenge (0:12–0:30); real-life dialogue and explanation (0:30–2:30); teach 3–5 key phrases with simple meanings, natural examples and common mistakes (2:30–6:00); repeat with us (6:00–9:00); final 60 seconds: one specific speaking task and one easy comment question.
+- Follow this timed teaching structure: Hook and promise (0:00–0:12); immediate model/example or first listening challenge (0:12–0:30); focused real-life dialogue (0:30–1:10); teach 3 useful phrases with simple meanings and natural examples (1:10–2:05); repeat with us (2:05–2:40); final 20 seconds: one quick recap and one easy comment question. Keep the total finished video near 3 minutes.
 - The hosts should model one realistic everyday situation and show the target language in context before explaining it. Do not turn the episode into a lecture. Start the first example immediately after the promise; no long anecdote or background setup.
 - For every listening-challenge episode, play the first short listening sample and ask the viewer to answer within the first 20 seconds. Do not explain the challenge for a minute before letting the viewer try it.
 - For every role-play episode, demonstrate a useful line within the first 30 seconds. The viewer should receive a practical result before the one-minute mark.
@@ -557,7 +557,7 @@ Do not reuse any previously published topic/title.
         # improves reliability without opting into a paid provider.
         if (
             script
-            and word_count < 1150
+            and word_count < 340
             and isinstance(obj, dict)
             and isinstance(obj.get("dialogue"), list)
         ):
@@ -570,8 +570,8 @@ Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
 the exact same top-level field names and dialogue item structure.
 
 MANDATORY TOPIC: {forced_topic}
-TARGET: 1,250–1,400 words in the spoken dialogue, enough for a roughly
-9–11 minute educational English conversation at a natural pace.
+TARGET: 350–400 words in the spoken dialogue, enough for a roughly
+3-minute educational English conversation including practice pauses and the music tail.
 Do not count JSON keys, metadata, or speaker labels as spoken content.
 
 Keep Himel and Niha's voices conversational, warm, witty, and distinct.
@@ -614,8 +614,8 @@ CURRENT DRAFT JSON:
             except Exception as exc:
                 print(f"Draft expansion failed safely: {exc}")
 
-        if not script or word_count < 1150:
-            last_problem = f"dialogue too short ({word_count} words)"
+        if not script or word_count < 330 or word_count > 420:
+            last_problem = f"dialogue length outside 330–420 words ({word_count} words)"
             print(last_problem)
             continue
 

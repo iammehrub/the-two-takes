@@ -238,13 +238,13 @@ jobs:
 
           subprocess.run([
               "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-              "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=15",
+              "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=180",
               "-ac", "2", "-c:a", "pcm_s16le", str(voice)
           ], check=True)
           subprocess.run([
               "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
               "-f", "lavfi", "-i", "color=c=black:s=1920x1080:r=5:d=15",
-              "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=15",
+              "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=180",
               "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
               "-c:a", "aac", "-ac", "2", "-shortest", str(video)
           ], check=True)
@@ -258,7 +258,7 @@ jobs:
           )
           (work / "youtube_metadata.json").write_text(json.dumps({"title":"Smoke test"}), encoding="utf-8")
           phrase = "This is a short synthetic test sentence for verifying media timing, clear audio, balanced hosts, and readable captions."
-          script = "\n".join(("Himel: " if i % 2 == 0 else "Niha: ") + phrase for i in range(120))
+          script = "\n".join(("Himel: " if i % 2 == 0 else "Niha: ") + phrase for i in range(20))
           report = create_report(root, script, voice, video, captions)
           assert report["status"] != "failed", report
           assert report["audio_video_duration_difference_seconds"] <= 2.5, report

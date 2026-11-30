@@ -13,8 +13,8 @@ on:
         default: Manual
         type: string
   schedule:
-    # Four-week long-form-only test: Tuesday, Thursday and Saturday (Bangladesh time).
-    # Shorts rendering and publishing are paused for this experiment.
+    # Three-minute long-form episodes: Tuesday, Thursday and Saturday (Bangladesh time).
+    # Shorts rendering and publishing remain paused; each long-form episode targets approximately 3 minutes.
     - cron: '17 8 * * 2,4,6'
       timezone: "Asia/Dhaka"
 

@@ -253,7 +253,7 @@ jobs:
               encoding="utf-8",
           )
           (work / "chapters.txt").write_text(
-              "00:00 Hook and today's question\n00:30 Real conversation and examples\n02:00 Useful phrases explained\n04:00 Speaking practice\n09:00 Review and next step\n",
+              "00:00 Hook and today's question\n00:30 Real conversation and examples\n01:10 Three useful phrases\n02:05 Speaking practice\n02:40 Review and next step\n",
               encoding="utf-8",
           )
           (work / "youtube_metadata.json").write_text(json.dumps({"title":"Smoke test"}), encoding="utf-8")

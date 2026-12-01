@@ -571,19 +571,20 @@ Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
 the exact same top-level field names and dialogue item structure.
 
 MANDATORY TOPIC: {forced_topic}
-TARGET: 350–400 words in the spoken dialogue, enough for a roughly
-3-minute educational English conversation including practice pauses and the music tail.
+TARGET: 350–390 words in the spoken dialogue. HARD MAXIMUM: 420 words.
 Do not count JSON keys, metadata, or speaker labels as spoken content.
+Create 26–34 dialogue turns total. Most turns must be 8–18 words; avoid
+long monologues. Do not add paragraphs merely to increase length.
 
 Keep Himel and Niha's voices conversational, warm, witty, and distinct.
 Preserve the required flow: hook, direct-to-topic conversation,
 3–5 useful phrases with simple meanings and examples, a quick practical
 tip, 3–5 short shadowing/practice patterns, recap, one specific question
 for comments, and a concise natural sign-off.
-Use 30–45 short, natural turns; no more than three consecutive turns by
-the same host. Give the real conversation most of the time. Expand with
-specific mini-stories, realistic reactions, helpful examples, clarifying
-questions, and natural back-and-forth—not filler or repeated explanations.
+Create enough short back-and-forth turns to reach at least 24 turns while
+staying below 420 spoken words. No more than three consecutive turns by
+the same host. Prefer splitting existing exchanges into short natural
+responses over adding new explanations, anecdotes, or repeated examples.
 Keep the first turn as "hook", do not add any welcome or intro turn, include at least three "language_tip" turns, at least three
 "practice" turns, at least one "recap", and finish with "outro".
 The topic must stay the mandatory topic. Keep metadata accurate to the

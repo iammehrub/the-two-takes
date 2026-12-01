@@ -1,2 +1,3 @@
 One-time trigger for the user-authorized YouTube OAuth upload verification.
 Requested rerun: 2026-12-01 after YOUTUBE_CLIENT_SECRET rotation.
+Retry after dialogue expansion and OAuth isolation fix: 2026-12-01.

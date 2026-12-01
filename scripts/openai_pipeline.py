@@ -189,18 +189,11 @@ def youtube_demand_snapshot():
 
         # Search/read-only discovery needs a read-scoped credential. The
         # upload token may have only youtube.upload and then fails invalid_scope.
-        demand_client_id = (
-            os.environ.get("YOUTUBE_ANALYTICS_CLIENT_ID", "").strip()
-            or getattr(app, "YT_CLIENT_ID", None)
-        )
-        demand_client_secret = (
-            os.environ.get("YOUTUBE_ANALYTICS_CLIENT_SECRET", "").strip()
-            or getattr(app, "YT_CLIENT_SECRET", None)
-        )
-        demand_refresh = (
-            os.environ.get("YOUTUBE_ANALYTICS_REFRESH_TOKEN", "").strip()
-            or getattr(app, "YT_REFRESH", None)
-        )
+        # Topic research requires a separately authorized read-only token.
+        # Never reuse the upload-only OAuth credentials for YouTube search.
+        demand_client_id = os.environ.get("YOUTUBE_ANALYTICS_CLIENT_ID", "").strip()
+        demand_client_secret = os.environ.get("YOUTUBE_ANALYTICS_CLIENT_SECRET", "").strip()
+        demand_refresh = os.environ.get("YOUTUBE_ANALYTICS_REFRESH_TOKEN", "").strip()
         if not all([demand_client_id, demand_client_secret, demand_refresh]):
             return []
 
@@ -555,9 +548,17 @@ Do not reuse any previously published topic/title.
         # Ask it to expand that same episode before discarding the topic and
         # spending another generation attempt. This preserves the topic and
         # improves reliability without opting into a paid provider.
+        draft_dialogue = obj.get("dialogue", []) if isinstance(obj, dict) else []
+        draft_turn_count = sum(
+            1 for item in draft_dialogue
+            if isinstance(item, dict)
+            and str(item.get("speaker", "")).strip().lower() in {"himel", "niha"}
+            and str(item.get("text", "")).strip()
+        ) if isinstance(draft_dialogue, list) else 0
+
         if (
             script
-            and word_count < 340
+            and (word_count < 340 or draft_turn_count < 24)
             and isinstance(obj, dict)
             and isinstance(obj.get("dialogue"), list)
         ):

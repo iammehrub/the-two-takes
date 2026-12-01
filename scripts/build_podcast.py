@@ -24,9 +24,9 @@ WORK.mkdir(exist_ok=True)
 
 GEMINI = os.environ.get("GEMINI_API_KEY")
 PEXELS = os.environ.get("PEXELS_API_KEY")
-YT_CLIENT_ID = os.environ.get("YOUTUBE_CLIENT_ID")
-YT_CLIENT_SECRET = os.environ.get("YOUTUBE_CLIENT_SECRET")
-YT_REFRESH = os.environ.get("YOUTUBE_REFRESH_TOKEN")
+YT_CLIENT_ID = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
+YT_CLIENT_SECRET = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
+YT_REFRESH = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
 
 if not GEMINI:
     raise RuntimeError("Missing GEMINI_API_KEY GitHub secret")

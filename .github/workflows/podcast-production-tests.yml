@@ -243,7 +243,7 @@ jobs:
           ], check=True)
           subprocess.run([
               "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-              "-f", "lavfi", "-i", "color=c=black:s=1920x1080:r=5:d=15",
+              "-f", "lavfi", "-i", "color=c=black:s=1920x1080:r=5:d=180",
               "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=180",
               "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
               "-c:a", "aac", "-ac", "2", "-shortest", str(video)

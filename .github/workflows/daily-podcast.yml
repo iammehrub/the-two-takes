@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/manual-test-trigger/one-off-upload-2026-11-18'
+      - '.github/manual-test-trigger/one-off-upload-2026-12-04'
   workflow_dispatch:
     inputs:
       trigger_source:
@@ -15,8 +15,7 @@ on:
   schedule:
     # Three-minute long-form episodes: Tuesday, Thursday and Saturday (Bangladesh time).
     # Shorts rendering and publishing remain paused; each long-form episode targets approximately 3 minutes.
-    - cron: '0 8 * * 2,4,6'
-      timezone: "Asia/Dhaka"
+    - cron: '0 2 * * 2,4,6'  # 08:00 Asia/Dhaka (GitHub cron uses UTC)
 
 permissions:
   actions: read
@@ -38,6 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_RUN_ID: ${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           runs_file="$(mktemp)"
@@ -62,8 +62,10 @@ jobs:
                   out.write("should_run=false" + chr(10))
               print("Publishing skipped safely: " + reason)
 
-          if today.weekday() not in {1, 3, 5}:
-              stop(f"long-form publishing is restricted to Tuesday/Thursday/Saturday; today is {today.strftime('%A')}.")
+          # Apply the weekday restriction only to scheduled runs. Manual/push runs
+          # are explicit recovery/test requests and must be allowed on any day.
+          if os.environ.get('EVENT_NAME') == 'schedule' and today.weekday() not in {1, 3, 5}:
+              stop(f"scheduled publishing is restricted to Tuesday/Thursday/Saturday; today is {today.strftime('%A')}.")
               raise SystemExit(0)
 
           todays = []

@@ -576,12 +576,16 @@ Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
 the exact same top-level field names and dialogue item structure.
 
 MANDATORY TOPIC: {forced_topic}
-TARGET: 400–415 words in spoken dialogue. HARD MAXIMUM: 420 words.
-The current draft has {word_count} spoken words. It is too short.
-Add approximately {max(55, 400 - word_count + 15)} natural spoken words;
-do not merely rephrase or shorten existing content.
-Create 22–28 dialogue turns total. At least 20 valid turns are mandatory. Most turns must be 8–18 words.
-Do not add repetitive filler or long monologues.
+TARGET: 390–410 words in spoken dialogue. HARD MAXIMUM: 420 words.
+The current draft has {word_count} spoken words and {draft_turn_count} dialogue turns.
+Your primary task is STRUCTURAL REPAIR: create 22–28 concise dialogue turns by
+splitting long host speeches into natural question/answer, reaction, clarification,
+and follow-up exchanges. Do not simply add paragraphs or inflate word count.
+Keep each turn to 1–2 short sentences, usually 8–22 words. Alternate Himel and
+Niha naturally; no more than two consecutive turns by one host.
+If the draft is below 380 words, add only the missing useful teaching content.
+If it is already 380–420 words, keep approximately the same total word count.
+At least 20 valid turns are mandatory.
 
 Keep Himel and Niha conversational, warm, witty, and distinct.
 Preserve the flow: hook, direct-to-topic conversation, 3–5 useful
@@ -613,10 +617,24 @@ CURRENT DRAFT JSON:
                         in {"himel", "niha"}
                         and str(item.get("text", "")).strip()
                     ) if isinstance(expanded_dialogue, list) else 0
+                    # Keep the candidate that makes the strongest progress
+                    # toward BOTH constraints. A structurally improved draft
+                    # must not be discarded merely because its word count fell
+                    # slightly while remaining within the accepted range.
+                    current_score = (
+                        min(word_count, 420) - max(0, 380 - word_count) * 2
+                        + min(draft_turn_count, 20) * 12
+                    )
+                    expanded_score = (
+                        min(expanded_word_count, 420)
+                        - max(0, 380 - expanded_word_count) * 2
+                        + min(expanded_turn_count, 20) * 12
+                    )
                     if (
                         isinstance(expanded_obj, dict)
                         and expanded_script
-                        and expanded_word_count > word_count
+                        and expanded_score > current_score
+                        and expanded_word_count <= 420
                     ):
                         raw = expanded_raw
                         obj = expanded_obj
@@ -624,11 +642,11 @@ CURRENT DRAFT JSON:
                         word_count = expanded_word_count
                         draft_turn_count = expanded_turn_count
                         print(
-                            f"Expanded draft length: {word_count} words "
+                            f"Improved draft: {word_count} words "
                             f"across {draft_turn_count} turns"
                         )
                     else:
-                        print("Expansion did not improve the current draft.")
+                        print("Expansion did not improve the combined word/turn score.")
                 except Exception as exc:
                     print(f"Draft expansion attempt failed safely: {exc}")
 

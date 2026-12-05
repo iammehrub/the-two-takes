@@ -558,63 +558,79 @@ Do not reuse any previously published topic/title.
 
         if (
             script
-            and (word_count < 340 or draft_turn_count < 24)
+            and (word_count < 350 or draft_turn_count < 24)
             and isinstance(obj, dict)
             and isinstance(obj.get("dialogue"), list)
         ):
-            print(
-                f"Short draft ({word_count} words); requesting a focused "
-                "expansion before retrying the topic..."
-            )
-            expansion_prompt = f"""
+            # Retry expansion on the best available draft. One weak expansion
+            # should not discard an otherwise valid episode topic.
+            for expansion_attempt in range(1, 4):
+                if word_count >= 350 and draft_turn_count >= 24:
+                    break
+                print(
+                    f"Short draft ({word_count} words); expansion "
+                    f"{expansion_attempt}/3..."
+                )
+                expansion_prompt = f"""
 Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
 the exact same top-level field names and dialogue item structure.
 
 MANDATORY TOPIC: {forced_topic}
-TARGET: 350–390 words in the spoken dialogue. HARD MAXIMUM: 420 words.
-Do not count JSON keys, metadata, or speaker labels as spoken content.
-Create 26–34 dialogue turns total. Most turns must be 8–18 words; avoid
-long monologues. Do not add paragraphs merely to increase length.
+TARGET: 360–390 words in spoken dialogue. HARD MAXIMUM: 420 words.
+The current draft has {word_count} spoken words. It is too short.
+Add approximately {max(55, 360 - word_count + 15)} natural spoken words;
+do not merely rephrase or shorten existing content.
+Create 28–34 dialogue turns total. Most turns must be 8–18 words.
+Do not add repetitive filler or long monologues.
 
-Keep Himel and Niha's voices conversational, warm, witty, and distinct.
-Preserve the required flow: hook, direct-to-topic conversation,
-3–5 useful phrases with simple meanings and examples, a quick practical
-tip, 3–5 short shadowing/practice patterns, recap, one specific question
-for comments, and a concise natural sign-off.
-Create enough short back-and-forth turns to reach at least 24 turns while
-staying below 420 spoken words. No more than three consecutive turns by
-the same host. Prefer splitting existing exchanges into short natural
-responses over adding new explanations, anecdotes, or repeated examples.
-Keep the first turn as "hook", do not add any welcome or intro turn, include at least three "language_tip" turns, at least three
-"practice" turns, at least one "recap", and finish with "outro".
-The topic must stay the mandatory topic. Keep metadata accurate to the
-rewritten dialogue. Do not invent facts, statistics, citations, or research.
+Keep Himel and Niha conversational, warm, witty, and distinct.
+Preserve the flow: hook, direct-to-topic conversation, 3–5 useful
+phrases with simple meanings and examples, a practical tip, 3–5 short
+shadowing/practice patterns, recap, one specific comment question,
+and concise sign-off.
+No more than three consecutive turns by the same host.
+Keep the first turn as "hook", no welcome/intro turn, at least three
+"language_tip" turns, at least three "practice" turns, one "recap",
+and finish with "outro". Topic and metadata must remain accurate.
+Do not invent facts, statistics, citations, or research.
 
 CURRENT DRAFT JSON:
 {json.dumps(obj, ensure_ascii=False)}
 """
-            try:
-                expanded_raw = openai_generate(expansion_prompt)
-                expanded_obj = parse_json(expanded_raw)
-                expanded_script = extract_dialogue(expanded_raw)
-                expanded_word_count = len(expanded_script.split())
-                if (
-                    isinstance(expanded_obj, dict)
-                    and expanded_script
-                    and expanded_word_count > word_count
-                ):
-                    raw = expanded_raw
-                    obj = expanded_obj
-                    script = expanded_script
-                    word_count = expanded_word_count
-                    print(f"Expanded draft length: {word_count} words")
-                else:
-                    print(
-                        "Expansion did not improve the draft; retaining the "
-                        f"original {word_count}-word version."
+                try:
+                    expanded_raw = openai_generate(expansion_prompt)
+                    expanded_obj = parse_json(expanded_raw)
+                    expanded_script = extract_dialogue(expanded_raw)
+                    expanded_word_count = len(expanded_script.split())
+                    expanded_dialogue = (
+                        expanded_obj.get("dialogue", [])
+                        if isinstance(expanded_obj, dict) else []
                     )
-            except Exception as exc:
-                print(f"Draft expansion failed safely: {exc}")
+                    expanded_turn_count = sum(
+                        1 for item in expanded_dialogue
+                        if isinstance(item, dict)
+                        and str(item.get("speaker", "")).strip().lower()
+                        in {"himel", "niha"}
+                        and str(item.get("text", "")).strip()
+                    ) if isinstance(expanded_dialogue, list) else 0
+                    if (
+                        isinstance(expanded_obj, dict)
+                        and expanded_script
+                        and expanded_word_count > word_count
+                    ):
+                        raw = expanded_raw
+                        obj = expanded_obj
+                        script = expanded_script
+                        word_count = expanded_word_count
+                        draft_turn_count = expanded_turn_count
+                        print(
+                            f"Expanded draft length: {word_count} words "
+                            f"across {draft_turn_count} turns"
+                        )
+                    else:
+                        print("Expansion did not improve the current draft.")
+                except Exception as exc:
+                    print(f"Draft expansion attempt failed safely: {exc}")
 
         if not script or word_count < 330 or word_count > 420:
             last_problem = f"dialogue length outside 330–420 words ({word_count} words)"

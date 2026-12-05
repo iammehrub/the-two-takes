@@ -1,2 +1,3 @@
 Retry after runtime pacing, word-count and dialogue-turn fix: 2026-12-05T08:25:00Z
 Recovery run after dialogue-turn repair: 2026-12-05T
+Second recovery trigger after expansion retry adjustment.

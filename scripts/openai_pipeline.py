@@ -564,12 +564,12 @@ Do not reuse any previously published topic/title.
         ):
             # Retry expansion on the best available draft. One weak expansion
             # should not discard an otherwise valid episode topic.
-            for expansion_attempt in range(1, 4):
+            for expansion_attempt in range(1, 7):
                 if word_count >= 400 and draft_turn_count >= 20:
                     break
                 print(
                     f"Short draft ({word_count} words); expansion "
-                    f"{expansion_attempt}/3..."
+                    f"{expansion_attempt}/6..."
                 )
                 expansion_prompt = f"""
 Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
@@ -583,9 +583,11 @@ splitting long host speeches into natural question/answer, reaction, clarificati
 and follow-up exchanges. Do not simply add paragraphs or inflate word count.
 Keep each turn to 1–2 short sentences, usually 8–22 words. Alternate Himel and
 Niha naturally; no more than two consecutive turns by one host.
-If the draft is below 380 words, add only the missing useful teaching content.
-If it is already 380–420 words, keep approximately the same total word count.
-At least 20 valid turns are mandatory.
+The current draft is below the required length. Add at least
+{max(55, 390 - word_count + 20)} NEW spoken words of useful, specific content.
+Do not claim completion unless the revised script is 390–410 words.
+Do not remove useful existing content. Keep at least 20 valid turns.
+If the draft already has 20+ turns, preserve them and add concise exchanges.
 
 Keep Himel and Niha conversational, warm, witty, and distinct.
 Preserve the flow: hook, direct-to-topic conversation, 3–5 useful
@@ -622,13 +624,14 @@ CURRENT DRAFT JSON:
                     # must not be discarded merely because its word count fell
                     # slightly while remaining within the accepted range.
                     current_score = (
-                        min(word_count, 420) - max(0, 380 - word_count) * 2
-                        + min(draft_turn_count, 20) * 12
+                        min(word_count, 420) * 3
+                        + min(draft_turn_count, 20) * 10
+                        - max(0, 380 - word_count) * 3
                     )
                     expanded_score = (
-                        min(expanded_word_count, 420)
-                        - max(0, 380 - expanded_word_count) * 2
-                        + min(expanded_turn_count, 20) * 12
+                        min(expanded_word_count, 420) * 3
+                        + min(expanded_turn_count, 20) * 10
+                        - max(0, 380 - expanded_word_count) * 3
                     )
                     if (
                         isinstance(expanded_obj, dict)

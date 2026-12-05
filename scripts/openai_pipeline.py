@@ -558,14 +558,14 @@ Do not reuse any previously published topic/title.
 
         if (
             script
-            and (word_count < 350 or draft_turn_count < 24)
+            and (word_count < 350 or draft_turn_count < 18)
             and isinstance(obj, dict)
             and isinstance(obj.get("dialogue"), list)
         ):
             # Retry expansion on the best available draft. One weak expansion
             # should not discard an otherwise valid episode topic.
             for expansion_attempt in range(1, 4):
-                if word_count >= 350 and draft_turn_count >= 24:
+                if word_count >= 350 and draft_turn_count >= 18:
                     break
                 print(
                     f"Short draft ({word_count} words); expansion "
@@ -580,7 +580,7 @@ TARGET: 360–390 words in spoken dialogue. HARD MAXIMUM: 420 words.
 The current draft has {word_count} spoken words. It is too short.
 Add approximately {max(55, 360 - word_count + 15)} natural spoken words;
 do not merely rephrase or shorten existing content.
-Create 28–34 dialogue turns total. Most turns must be 8–18 words.
+Create 22–28 dialogue turns total when natural. A minimum of 18 valid turns is acceptable. Most turns must be 8–18 words.
 Do not add repetitive filler or long monologues.
 
 Keep Himel and Niha conversational, warm, witty, and distinct.
@@ -696,8 +696,8 @@ CURRENT DRAFT JSON:
             print(last_problem)
             continue
 
-        if len(beats) < 24 or len(beats) > 60:
-            last_problem = f"dialogue turn count outside 24–60 ({len(beats)})"
+        if len(beats) < 18 or len(beats) > 60:
+            last_problem = f"dialogue turn count outside 18–60 ({len(beats)})"
             print(last_problem)
             continue
 

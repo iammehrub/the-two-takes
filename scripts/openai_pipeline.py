@@ -446,7 +446,7 @@ TITLE/PACKAGING RULES:
 - Thumbnail text must be truthful to the actual episode.
 
 CONTENT / RETENTION RULES:
-- Write an original 350–400 word two-host script, aiming for approximately 2:45–3:15 total runtime including practice pauses and the musical tail. Keep language at A2–B1: short sentences, familiar words, and explain any necessary idiom.
+- Write an original 400–420 word two-host script, aiming for approximately 2:45–3:15 total runtime including practice pauses and the musical tail. Keep language at A2–B1: short sentences, familiar words, and explain any necessary idiom.
 - First 12 seconds: Himel states a relatable learner problem, then gives the concrete one-sentence promise: "By the end of this, you'll be able to ____." No welcome, channel intro, episode announcement, or opening sting. By 30 seconds, the viewer must have heard the first useful phrase or attempted the first listening task.
 - Follow this timed teaching structure: Hook and promise (0:00–0:12); immediate model/example or first listening challenge (0:12–0:30); focused real-life dialogue (0:30–1:10); teach 3 useful phrases with simple meanings and natural examples (1:10–2:05); repeat with us (2:05–2:40); final 20 seconds: one quick recap and one easy comment question. Keep the total finished video near 3 minutes.
 - The hosts should model one realistic everyday situation and show the target language in context before explaining it. Do not turn the episode into a lecture. Start the first example immediately after the promise; no long anecdote or background setup.
@@ -558,14 +558,14 @@ Do not reuse any previously published topic/title.
 
         if (
             script
-            and (word_count < 350 or draft_turn_count < 18)
+            and (word_count < 390 or draft_turn_count < 20)
             and isinstance(obj, dict)
             and isinstance(obj.get("dialogue"), list)
         ):
             # Retry expansion on the best available draft. One weak expansion
             # should not discard an otherwise valid episode topic.
             for expansion_attempt in range(1, 4):
-                if word_count >= 350 and draft_turn_count >= 18:
+                if word_count >= 400 and draft_turn_count >= 20:
                     break
                 print(
                     f"Short draft ({word_count} words); expansion "
@@ -576,11 +576,11 @@ Rewrite and expand the podcast draft below. Return ONLY valid JSON, using
 the exact same top-level field names and dialogue item structure.
 
 MANDATORY TOPIC: {forced_topic}
-TARGET: 360–390 words in spoken dialogue. HARD MAXIMUM: 420 words.
+TARGET: 400–415 words in spoken dialogue. HARD MAXIMUM: 420 words.
 The current draft has {word_count} spoken words. It is too short.
-Add approximately {max(55, 360 - word_count + 15)} natural spoken words;
+Add approximately {max(55, 400 - word_count + 15)} natural spoken words;
 do not merely rephrase or shorten existing content.
-Create 22–28 dialogue turns total when natural. A minimum of 18 valid turns is acceptable. Most turns must be 8–18 words.
+Create 22–28 dialogue turns total. At least 20 valid turns are mandatory. Most turns must be 8–18 words.
 Do not add repetitive filler or long monologues.
 
 Keep Himel and Niha conversational, warm, witty, and distinct.
@@ -632,8 +632,8 @@ CURRENT DRAFT JSON:
                 except Exception as exc:
                     print(f"Draft expansion attempt failed safely: {exc}")
 
-        if not script or word_count < 330 or word_count > 420:
-            last_problem = f"dialogue length outside 330–420 words ({word_count} words)"
+        if not script or word_count < 380 or word_count > 420:
+            last_problem = f"dialogue length outside 380–420 words ({word_count} words)"
             print(last_problem)
             continue
 
@@ -696,8 +696,8 @@ CURRENT DRAFT JSON:
             print(last_problem)
             continue
 
-        if len(beats) < 18 or len(beats) > 60:
-            last_problem = f"dialogue turn count outside 18–60 ({len(beats)})"
+        if len(beats) < 20 or len(beats) > 60:
+            last_problem = f"dialogue turn count outside 20–60 ({len(beats)})"
             print(last_problem)
             continue
 
@@ -997,7 +997,7 @@ def split_for_kokoro(script, max_chars=420):
 
 
 def delivery_speed(turn_type, delivery):
-    """Use small speed differences to support tone; Kokoro has no emotion-control input."""
+    """Keep conversational delivery natural while meeting the 3-minute runtime target."""
     delivery_speeds = {
         "warm": 0.97,
         "curious": 1.00,
@@ -1012,18 +1012,20 @@ def delivery_speed(turn_type, delivery):
         "neutral": 0.98,
     }
     if delivery in delivery_speeds and delivery != "neutral":
-        return delivery_speeds[delivery]
-    return {
-        "hook": 1.01,
-        "question": 1.00,
-        "story": 0.95,
-        "reaction": 1.01,
-        "follow_up": 1.00,
-        "clarification": 0.96,
-        "language_tip": 0.97,
-        "practice": 0.94,
-        "recap": 0.97,
-    }.get(turn_type, 0.98)
+        base_speed = delivery_speeds[delivery]
+    else:
+        base_speed = {
+            "hook": 1.01,
+            "question": 1.00,
+            "story": 0.95,
+            "reaction": 1.01,
+            "follow_up": 1.00,
+            "clarification": 0.96,
+            "language_tip": 0.97,
+            "practice": 0.94,
+            "recap": 0.97,
+        }.get(turn_type, 0.98)
+    return round(base_speed * 0.92, 2)
 
 
 def kokoro_segment(speaker, text, index, total, turn_type="reaction", delivery="neutral"):
@@ -1059,9 +1061,9 @@ def tts(script):
     practice_pause_windows = []
     cursor = 0.0
     try:
-        practice_pause_seconds = float(os.environ.get("PRACTICE_PAUSE_SECONDS", "2.5"))
+        practice_pause_seconds = float(os.environ.get("PRACTICE_PAUSE_SECONDS", "2.8"))
     except (TypeError, ValueError):
-        practice_pause_seconds = 2.5
+        practice_pause_seconds = 2.8
     practice_pause_seconds = min(4.0, max(1.5, practice_pause_seconds))
     print(f"Repeat-after-us response gap: {practice_pause_seconds:.1f}s after each practice turn.")
 

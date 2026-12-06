@@ -1200,11 +1200,10 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
 
 
 def youtube_upload_one_short(topic):
-    """Schedule this episode's allocation in the four-Short weekly cadence.
+    """Schedule one Short from this episode for its assigned weekly slot.
 
-    Tuesday supplies Wednesday and Friday Shorts; Thursday supplies Sunday;
-    Saturday supplies the following Monday. Shorts are staged privately with
-    YouTube's publishAt field, and each candidate is best-effort.
+    Tuesday supplies Thursday; Saturday supplies Sunday. Shorts are uploaded
+    privately and scheduled for 08:00 Asia/Dhaka using YouTube's publishAt field.
     """
     from datetime import timedelta
     from zoneinfo import ZoneInfo
@@ -1256,7 +1255,7 @@ def youtube_upload_one_short(topic):
     if not day_offsets:
         print(
             f"No Shorts are allocated to a long-video run on weekday {local_now.weekday()}; "
-            "the weekly cadence is Tuesday/Thursday/Saturday long videos."
+            "the long-video cadence is Tuesday/Saturday."
         )
         return []
 
@@ -1267,8 +1266,7 @@ def youtube_upload_one_short(topic):
         )
 
     results = []
-    # Tuesday supplies Wednesday + Friday Shorts; Thursday supplies Sunday;
-    # Saturday supplies the following Monday. This produces four Shorts per week.
+    # Tuesday supplies Thursday; Saturday supplies Sunday. This produces two Shorts per week.
     for short_number, (day_offset, selected) in enumerate(
         zip(day_offsets, manifest[:len(day_offsets)]), start=1
     ):
@@ -1286,7 +1284,7 @@ def youtube_upload_one_short(topic):
             continue
 
         publish_time = (local_now + timedelta(days=day_offset)).replace(
-            hour=10, minute=30, second=0, microsecond=0
+            hour=8, minute=0, second=0, microsecond=0
         )
         base_title = str(
             selected.get("title") or topic or "Everyday English"
@@ -1630,7 +1628,7 @@ def main():
     from episode_qc import create_report
     create_report(ROOT, script, wav, final, srt)
 
-    # Shorts are paused for the four-week long-form-only experiment.
+    # Create one vertical Short for the next scheduled Shorts slot.
     enable_shorts = os.environ.get("ENABLE_SHORTS", "false").strip().lower() in {
         "1", "true", "yes", "on"
     }
@@ -1665,7 +1663,7 @@ def main():
     )
 
     if enable_shorts:
-        print("\nScheduling up to three discovery Shorts on separate days (best-effort)...")
+        print("\nScheduling one vertical Short for the next Shorts slot...")
         try:
             youtube_upload_one_short(topic)
         except Exception as exc:
@@ -1673,7 +1671,7 @@ def main():
             # an optional promotional Short failed.
             print(f"Short publishing failed; full episode remains published: {exc}")
     else:
-        print("Short publishing skipped (four-week long-form-only experiment).")
+        print("Short publishing skipped (ENABLE_SHORTS=false).")
 
     print("\n" + "=" * 60)
     print("EPISODE COMPLETE")

@@ -13,9 +13,8 @@ on:
         default: Manual
         type: string
   schedule:
-    # Three-minute long-form episodes: Tuesday, Thursday and Saturday (Bangladesh time).
-    # Shorts rendering and publishing remain paused; each long-form episode targets approximately 3 minutes.
-    - cron: '0 2 * * 2,4,6'  # 08:00 Asia/Dhaka (GitHub cron uses UTC)
+    # Two long videos: Tuesday and Saturday; each run schedules one Short for Thursday/Sunday.
+    - cron: '0 2 * * 2,6'  # 08:00 Asia/Dhaka (GitHub cron uses UTC)
 
 permissions:
   actions: read
@@ -64,8 +63,8 @@ jobs:
 
           # Apply the weekday restriction only to scheduled runs. Manual/push runs
           # are explicit recovery/test requests and must be allowed on any day.
-          if os.environ.get('EVENT_NAME') == 'schedule' and today.weekday() not in {1, 3, 5}:
-              stop(f"scheduled publishing is restricted to Tuesday/Thursday/Saturday; today is {today.strftime('%A')}.")
+          if os.environ.get('EVENT_NAME') == 'schedule' and today.weekday() not in {1, 5}:
+              stop(f"scheduled long-video production is restricted to Tuesday/Saturday; today is {today.strftime('%A')}.")
               raise SystemExit(0)
 
           todays = []
@@ -234,7 +233,7 @@ jobs:
           # Gemini is the default; OpenAI is only used if this repository variable is explicitly set to true.
           USE_OPENAI_FOR_SCRIPT: ${{ vars.USE_OPENAI_FOR_SCRIPT }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-          ENABLE_SHORTS: 'false'
+          ENABLE_SHORTS: 'true'
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}

@@ -646,7 +646,7 @@ def _write_short_captions(timing, start_seconds, end_seconds, output_path):
 
 
 def render_shorts(wav, title, topic):
-    """Render up to three original, vertical Shorts excerpts from the finished episode."""
+    """Render one original, vertical Short excerpt for the next scheduled slot."""
     print("=== CREATING VERTICAL SHORTS ASSETS ===")
     started = time.time()
     work = Path(app.WORK)
@@ -700,7 +700,7 @@ def render_shorts(wav, title, topic):
         raise RuntimeError("Cannot render Shorts: the TTS timing file contains no segments.")
 
     audio_duration = app.duration(base)
-    windows = select_short_windows(timing, audio_duration, max_clips=3)
+    windows = select_short_windows(timing, audio_duration, max_clips=1)
     if not windows:
         print("No clean 18–35 second Shorts excerpts met the timing rules.")
         return []

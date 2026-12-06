@@ -252,11 +252,6 @@ def fetch_news():
 
 def make_episode(news=None):
 
-    headline_block = "\n".join(
-        f"{i + 1}. {x['title']} — {x['source']} ({x['pubDate']})"
-        for i, x in enumerate(news)
-    )
-
     from content_guard import recent_context
 
     previous_episodes = recent_context(ROOT, limit=25)
@@ -412,11 +407,11 @@ END_SCRIPT
 
     if not keyword_list:
         keyword_list = [
-            "technology",
-            "news",
-            "discussion",
-            "future",
-            "people talking"
+            "everyday English",
+            "real life conversation",
+            "English listening",
+            "speaking practice",
+            "daily situation"
         ]
 
     script_lines = []

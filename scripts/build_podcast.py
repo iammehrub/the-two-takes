@@ -250,82 +250,57 @@ def fetch_news():
 # EPISODE GENERATION
 # ============================================================
 
-def make_episode(news):
+def make_episode(news=None):
 
-    headline_block = "\n".join(
-        f"{i + 1}. {x['title']} — {x['source']} ({x['pubDate']})"
-        for i, x in enumerate(news)
-    )
+    from content_guard import recent_context
+
+    previous_episodes = recent_context(ROOT, limit=25)
 
     prompt = f"""
-You are the lead writer for a polished English YouTube podcast called THE TWO TAKES.
+You are the lead writer and audience editor for THE TWO TAKES, a practical English-learning conversation podcast.
 
-Hosts:
-Himel (male, curious, quick-witted, calm)
-Niha (female, warm, sharp, thoughtful)
+AUDIENCE:
+A2–B1 English learners, especially young adults in Bangladesh, India, Pakistan and Vietnam. They want English they can actually use in daily life, work, travel, study and social situations.
 
-Audience:
-International young adults who like intelligent but easy-to-follow conversations.
+HOSTS:
+Himel: curious, quick-witted, calm, youthful and natural.
+Niha: warm, sharp, thoughtful, expressive and confident.
 
-CURRENT NEWS HEADLINES:
-{headline_block}
+RECENTLY PUBLISHED EPISODES — DO NOT REPEAT OR PARAPHRASE THESE:
+{previous_episodes}
 
-Choose ONE genuinely current topic from these headlines.
+EDITORIAL DIRECTION:
+Choose ONE highly relatable, specific real-life situation or problem that an English learner genuinely faces. Prefer a vivid situation with a small stake, surprise, misunderstanding, awkward moment, decision or useful outcome. Do not make another generic lesson such as "speak with confidence", "daily routine", "small talk tips" or "learn useful phrases".
+Potential territory includes travel problems, first-day-at-work moments, group conversations, online meetings, renting a room, customer service, making plans, misunderstandings, interviews, social invitations and listening traps. Select a fresh angle not already covered above.
+The episode must teach practical English naturally through an entertaining conversation—not sound like a classroom lecture.
 
-It must have enough substance for about 10 minutes.
+Write an ORIGINAL two-host script of 380–420 spoken words, with at least 20 dialogue turns and balanced participation.
 
-Do not pretend to know facts that are not supported by the headlines or your general knowledge.
-If a headline is too uncertain, choose another.
+RETENTION STRUCTURE:
+1. Open immediately with a 1–2 sentence cold hook: a specific problem, surprising line or moment of tension. No greeting, channel introduction or "welcome back".
+2. Start the real situation immediately. Make viewers want to know what happens next.
+3. Let Himel and Niha react like real people, ask follow-up questions and occasionally disagree.
+4. Teach 3–5 useful, natural expressions in context. Explain meaning briefly without breaking the conversation.
+5. Include one realistic mistake or misunderstanding and show a natural correction.
+6. End with a short speaking/listening challenge viewers can answer in the comments, plus a concise outro.
 
-Write an ORIGINAL 1,350–1,550 word two-host podcast script.
+WRITING RULES:
+- Natural spoken English at A2–B1 level; clear but not childish.
+- Short, varied turns; usually 1–2 sentences each.
+- Specific details and concrete examples; avoid generic motivational filler.
+- No repeated hook formula, repeated dialogue beats or recycled examples from recent episodes.
+- Do not invent statistics, quotes or factual claims.
+- Accurate, useful English; no awkward textbook phrases.
+- The first 10 seconds must deliver the episode's central promise.
+- Make the title compelling, specific and accurate. Avoid repeating the thumbnail wording.
+- Thumbnail text must be 2–4 short words, readable on a phone, and create curiosity without misleading viewers.
 
-This is not an essay.
-It must sound like two real people talking.
-
-STRUCTURE:
-
-1) 10–20 second cold hook:
-surprising question, tension, or intriguing claim.
-
-2) Continue directly into the conversation without a branded intro segment.
-
-3) Clear setup:
-why this matters TODAY.
-
-4) Main conversation with frequent turns between Himel and Niha.
-
-5) Explain difficult ideas with simple examples.
-
-6) Include at least one moment where the hosts disagree or challenge each other respectfully.
-
-7) Add a few natural reactions, but never overuse fake laughter or filler.
-
-8) Give viewers a useful takeaway.
-
-9) Short memorable outro and invitation to return.
-
-STYLE RULES:
-
-- Natural, confident, polished spoken English.
-- No textbook language.
-- No long monologues.
-- Most turns should be 1–4 sentences.
-- Do not repeat the same phrases, hook patterns, or conversation structure used in previous episodes.
-- No invented quotes, statistics, events, or sources.
-- No copyrighted article copying.
-- Avoid sensational clickbait that misrepresents the story.
-- Make the title compelling but accurate.
-- Keep Himel and Niha clearly labeled on every speaking turn.
-
-IMPORTANT:
-Return ONLY the following fields.
-Do not use Markdown code fences.
-Do not add explanations before or after the fields.
-
+Return ONLY these fields, with no Markdown fences or extra commentary:
 TITLE: ...
 TOPIC: ...
 VISUAL_KEYWORDS: keyword1, keyword2, keyword3, keyword4, keyword5
-DESCRIPTION_HOOK: one short sentence
+DESCRIPTION_HOOK: one compelling sentence
+THUMBNAIL_TEXT: 2–4 words
 SCRIPT:
 Himel: ...
 Niha: ...
@@ -368,7 +343,8 @@ END_SCRIPT
         "VISUAL_KEYWORDS",
         ["DESCRIPTION_HOOK", "SCRIPT"]
     )
-    hook = extract_field("DESCRIPTION_HOOK", ["SCRIPT"])
+    hook = extract_field("DESCRIPTION_HOOK", ["THUMBNAIL_TEXT", "SCRIPT"])
+    thumbnail_text = extract_field("THUMBNAIL_TEXT", ["SCRIPT"])
 
     script_match = re.search(
         r"(?is)^[ \t]*SCRIPT[ \t]*:[ \t]*\n?(.*?)(?:^[ \t]*END_SCRIPT[ \t]*$|\Z)",
@@ -400,6 +376,8 @@ END_SCRIPT
         missing.append("VISUAL_KEYWORDS")
     if not hook:
         missing.append("DESCRIPTION_HOOK")
+    if not thumbnail_text:
+        missing.append("THUMBNAIL_TEXT")
     if not script:
         missing.append("SCRIPT")
 
@@ -415,6 +393,7 @@ END_SCRIPT
     title = re.sub(r"\s+", " ", title).strip().strip('"').strip("'").strip()
     topic = re.sub(r"\s+", " ", topic).strip().strip('"').strip("'").strip()
     hook = re.sub(r"\s+", " ", hook).strip().strip('"').strip("'").strip()
+    thumbnail_text = re.sub(r"\s+", " ", thumbnail_text).strip().strip('"').strip("'").strip()
 
     keyword_list = []
     for k in keywords.split(","):
@@ -428,11 +407,11 @@ END_SCRIPT
 
     if not keyword_list:
         keyword_list = [
-            "technology",
-            "news",
-            "discussion",
-            "future",
-            "people talking"
+            "everyday English",
+            "real life conversation",
+            "English listening",
+            "speaking practice",
+            "daily situation"
         ]
 
     script_lines = []
@@ -459,11 +438,11 @@ END_SCRIPT
 
     print(f"Parsed episode: {word_count} script words")
 
-    if word_count < 1100:
+    if not 380 <= word_count <= 420:
         debug_file = WORK / "gemini_episode_raw.txt"
         debug_file.write_text(text, encoding="utf-8")
         raise RuntimeError(
-            f"Generated script was too short ({word_count} words); refusing to publish. "
+            f"Generated script has {word_count} words; expected 380–420 for the 3-minute format. "
             f"Raw response saved to: {debug_file}"
         )
 
@@ -472,6 +451,7 @@ END_SCRIPT
         topic[:300],
         keyword_list,
         hook[:500],
+        thumbnail_text[:40],
         script
     )
 
@@ -986,53 +966,46 @@ def render_video(wav, clips, srt, title):
 # THUMBNAIL
 # ============================================================
 
-def make_thumbnail(title, topic):
-    safe = html.escape(title[:62])
-    topic_safe = html.escape(topic[:90])
+def make_thumbnail(title, topic, thumbnail_text):
+    """Render concise, mobile-first thumbnail copy with a clear hierarchy."""
+    headline = html.escape(str(thumbnail_text or title).strip().upper()[:42])
+    title_safe = html.escape(str(title).strip()[:100])
+    words = headline.split()
+    if len(words) > 4:
+        headline = html.escape(" ".join(words[:4]))
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
     <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0"/>
-            <stop offset="1" stop-color="#303030"/>
-        </linearGradient>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#101827"/>
+        <stop offset="1" stop-color="#263b56"/>
+      </linearGradient>
+      <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#49d6c8"/>
+        <stop offset="1" stop-color="#7be7a5"/>
+      </linearGradient>
     </defs>
-
-    <rect width="1280" height="720" fill="url(#g)"/>
-
-    <circle cx="1050" cy="150" r="220" fill="#ffffff" opacity=".06"/>
-    <circle cx="170" cy="620" r="260" fill="#ffffff" opacity=".04"/>
-
-    <text x="70" y="90" font-family="DejaVu Sans" font-size="34" font-weight="bold" fill="#fff">
-        THE TWO TAKES
-    </text>
-
-    <text x="70" y="260" font-family="DejaVu Sans" font-size="64" font-weight="bold" fill="#fff">
-        {safe}
-    </text>
-
-    <text x="70" y="390" font-family="DejaVu Sans" font-size="30" fill="#ddd">
-        {topic_safe}
-    </text>
-
-    <text x="70" y="650" font-family="DejaVu Sans" font-size="28" fill="#aaa">
-        HIMEL × NIHA • NEW EPISODE
-    </text>
-</svg>'''
+    <rect width="1280" height="720" fill="url(#bg)"/>
+    <circle cx="1080" cy="140" r="260" fill="#ffffff" opacity=".045"/>
+    <circle cx="170" cy="650" r="250" fill="#ffffff" opacity=".035"/>
+    <rect x="72" y="74" width="10" height="572" rx="5" fill="url(#accent)"/>
+    <text x="120" y="118" font-family="DejaVu Sans" font-size="30" font-weight="bold" letter-spacing="3" fill="#b9d4e8">THE TWO TAKES</text>
+    <text x="120" y="345" font-family="DejaVu Sans" font-size="92" font-weight="bold" fill="#ffffff">{headline}</text>
+    <rect x="120" y="400" width="150" height="8" rx="4" fill="url(#accent)"/>
+    <text x="120" y="475" font-family="DejaVu Sans" font-size="30" fill="#d6e2ee">REAL-LIFE ENGLISH • HIMEL × NIHA</text>
+    <text x="120" y="630" font-family="DejaVu Sans" font-size="22" fill="#9fb4c8">{title_safe}</text>
+    </svg>'''
 
     svgfile = WORK / "thumb.svg"
     svgfile.write_text(svg, encoding="utf-8")
-
     jpg = WORK / "thumbnail.jpg"
     subprocess.run(
-        ["convert", str(svgfile), str(jpg)],
+        ["convert", str(svgfile), "-quality", "92", str(jpg)],
         check=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
     )
-
     return jpg
-
 
 # ============================================================
 # YOUTUBE UPLOAD
@@ -1621,14 +1594,8 @@ def main():
     print("THE TWO TAKES — DAILY PODCAST BUILDER")
     print("=" * 60)
 
-    print("\nFetching current headlines...")
-    news = fetch_news()
-    print(f"Got {len(news)} headlines")
-
-    if not news and REQUIRES_NEWS:
-        raise RuntimeError("No current news headlines were returned.")
-
-    title, topic, keywords, hook, script = make_episode(news)
+    print("\nSelecting a fresh English-learning situation using recent episode history...")
+    title, topic, keywords, hook, thumbnail_text, script = make_episode()
 
     print("\nEpisode:")
     print(title)
@@ -1643,9 +1610,9 @@ def main():
     secs = duration(wav)
     print(f"Audio duration: {secs / 60:.1f} minutes")
 
-    if secs < 8 * 60 or secs > 12.5 * 60:
+    if secs < 150 or secs > 210:
         print(
-            "WARNING: Audio duration is outside the 8–12.5 minute target range."
+            "WARNING: Audio duration is outside the 150–210 second target range."
         )
         print("Continuing with generated result.")
 
@@ -1681,7 +1648,7 @@ def main():
         print("Shorts are disabled (ENABLE_SHORTS=false); skipping vertical rendering.")
 
     print("\nCreating thumbnail...")
-    thumb = make_thumbnail(title, topic)
+    thumb = make_thumbnail(title, topic, thumbnail_text)
 
     print("\nCreating growth pack...")
     create_growth_pack(title, topic, script, hook)

@@ -399,8 +399,17 @@
     "video_id": "d1vEX2HNMAs",
     "title": "Can You Understand an Airport Announcement in English?",
     "topic": "Can You Understand an Airport Announcement in English? A2 Listening Test",
+    "link": "https://youtu.be/d1vEX2HNMAs",
     "kind": "Podcast",
     "published": "2026-12-05T09:13:07.311045+00:00",
-    "script_sha256": "0e876a339a069ce12cb50527d5f3b1ee040bfae9f8f1b819cdb74ece417afc62"
+    "notified_at": "2026-12-05T09:13:08.328654+00:00"
+  },
+  {
+    "video_id": "ZE5i5Z8smq0",
+    "title": "How to Make an Appointment by Phone in English",
+    "topic": "How to Make an Appointment by Phone in English",
+    "kind": "Podcast",
+    "published": "2026-12-08T11:56:00.592622+00:00",
+    "script_sha256": "73f5cb80454e5888cd3e9eccf2a715ccc45e0c0c456938aa08476d3ed2c67bbb"
   }
 ]

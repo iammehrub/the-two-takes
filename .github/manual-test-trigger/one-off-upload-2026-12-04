@@ -2,3 +2,4 @@ Retry after runtime pacing, word-count and dialogue-turn fix: 2026-12-05T08:25:0
 Recovery run after dialogue-turn repair: 2026-12-05T
 Second recovery trigger after expansion retry adjustment.
 Manual production test requested: 2026-12-07T19:35:00+06:00
+Manual production recovery after make_episode optional-argument fix: 2026-12-08T11:35:00+06:00

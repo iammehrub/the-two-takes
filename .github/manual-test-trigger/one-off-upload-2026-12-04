@@ -4,3 +4,4 @@ Second recovery trigger after expansion retry adjustment.
 Manual production test requested: 2026-12-07T19:35:00+06:00
 Manual production recovery after make_episode optional-argument fix: 2026-12-08T11:35:00+06:00
 Recovery after returning thumbnail_text from episode generator: 2026-12-08T11:50:00+06:00
+Recovery trigger after thumbnail interface fix: 2026-12-08T17:48:00+06:00

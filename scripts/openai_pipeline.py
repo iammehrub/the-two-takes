@@ -301,7 +301,7 @@ def audience_profile_context():
         return f"(Audience profile could not be read: {exc})"
 
 
-def make_episode(news):
+def make_episode(news=None):
     # Evergreen, searchable English-learning promises only. News is deliberately
     # excluded so the channel has one clear audience and repeatable format.
     fallback_topic_bank = [

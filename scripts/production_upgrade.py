@@ -841,7 +841,7 @@ def _short_title_for_clip(turn_type, topic):
         base = base[:max_base].rsplit(" ", 1)[0].rstrip(" ,:;.-")
     return f"{base} {suffix}".strip()
 
-def make_thumbnail(title, topic):
+def make_thumbnail(title, topic, thumbnail_text=None):
     """Warm educational thumbnail: large lesson phrase + original illustrated hosts."""
     # Prefer the channel's permanent studio artwork so every episode has consistent branding.
     branded_asset = Path(app.ROOT) / "assets" / "two_takes_podcast_studio.avif"
@@ -857,7 +857,7 @@ def make_thumbnail(title, topic):
             ],
             label="Decode permanent Two Takes AVIF artwork",
         )
-        headline = _short_thumbnail_title(title, topic)
+        headline = (str(thumbnail_text).strip()[:60] if thumbnail_text else _short_thumbnail_title(title, topic))
         headline_lines = textwrap.wrap(headline, width=18)[:2]
         headline_text = "\n".join(headline_lines)
         jpg = Path(app.WORK) / "thumbnail.jpg"
@@ -878,7 +878,7 @@ def make_thumbnail(title, topic):
         print(f"Created a lesson-specific thumbnail: {headline}.")
         return jpg
 
-    headline = _short_thumbnail_title(title, topic)
+    headline = (str(thumbnail_text).strip()[:60] if thumbnail_text else _short_thumbnail_title(title, topic))
     lines = textwrap.wrap(headline, width=15)[:2]
 
     headline_svg = "".join(

@@ -950,6 +950,7 @@ CURRENT DRAFT JSON:
                     topic[:300],
                     keywords[:5],
                     hook[:500],
+                    thumbnail_text[:60],
                     script,
                 )
 

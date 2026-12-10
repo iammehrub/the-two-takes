@@ -1,0 +1,24 @@
+name: Two Takes publishing schedule tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/publishing_schedule.py"
+      - "scripts/test_publishing_schedule.py"
+      - ".github/workflows/publishing-schedule-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schedule-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify Tuesday-to-Wednesday and Saturday-to-Sunday schedule
+        run: python scripts/test_publishing_schedule.py

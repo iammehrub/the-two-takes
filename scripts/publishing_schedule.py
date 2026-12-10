@@ -1,8 +1,8 @@
 """Weekly Two Takes publishing allocation, using Bangladesh-local weekdays.
 
 Long videos: Tuesday and Saturday.
-Shorts: Thursday and Sunday at 08:00 Asia/Dhaka.
-Each long-video production run creates and schedules exactly one Short.
+Shorts: Wednesday and Sunday at 08:00 Asia/Dhaka.
+Each long-video production run creates and schedules exactly one Short for the following day.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 # datetime.weekday(): Monday=0 ... Sunday=6.
 SHORT_OFFSETS_BY_LONG_VIDEO_WEEKDAY: dict[int, tuple[int, ...]] = {
-    1: (2,),  # Tuesday episode -> Thursday Short.
+    1: (1,),  # Tuesday episode -> Wednesday Short.
     5: (1,),  # Saturday episode -> Sunday Short.
 }
 

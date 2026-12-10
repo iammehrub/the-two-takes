@@ -3,20 +3,16 @@
 from publishing_schedule import short_publish_offsets
 
 
-def test_tuesday_supplies_wednesday_and_friday():
-    assert short_publish_offsets(1) == (1, 3)
+def test_tuesday_episode_supplies_wednesday_short():
+    assert short_publish_offsets(1) == (1,)
 
 
-def test_thursday_supplies_sunday():
-    assert short_publish_offsets(3) == (3,)
+def test_saturday_episode_supplies_sunday_short():
+    assert short_publish_offsets(5) == (1,)
 
 
-def test_saturday_supplies_following_monday():
-    assert short_publish_offsets(5) == (2,)
-
-
-def test_no_shorts_are_allocated_to_non_long_video_days():
-    for weekday in (0, 2, 4, 6):
+def test_no_shorts_are_allocated_to_non_episode_days():
+    for weekday in (0, 2, 3, 4, 6):
         assert short_publish_offsets(weekday) == ()
 
 
@@ -31,9 +27,8 @@ def test_invalid_weekday_is_rejected():
 
 
 if __name__ == "__main__":
-    test_tuesday_supplies_wednesday_and_friday()
-    test_thursday_supplies_sunday()
-    test_saturday_supplies_following_monday()
-    test_no_shorts_are_allocated_to_non_long_video_days()
+    test_tuesday_episode_supplies_wednesday_short()
+    test_saturday_episode_supplies_sunday_short()
+    test_no_shorts_are_allocated_to_non_episode_days()
     test_invalid_weekday_is_rejected()
     print("Weekly publishing schedule tests passed.")

@@ -1202,7 +1202,7 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
 def youtube_upload_one_short(topic):
     """Schedule one Short from this episode for its assigned weekly slot.
 
-    Tuesday supplies Thursday; Saturday supplies Sunday. Shorts are uploaded
+    Tuesday supplies Wednesday; Saturday supplies Sunday. Shorts are uploaded
     privately and scheduled for 08:00 Asia/Dhaka using YouTube's publishAt field.
     """
     from datetime import timedelta
@@ -1266,7 +1266,7 @@ def youtube_upload_one_short(topic):
         )
 
     results = []
-    # Tuesday supplies Thursday; Saturday supplies Sunday. This produces two Shorts per week.
+    # Tuesday supplies Wednesday; Saturday supplies Sunday. This produces two Shorts per week.
     for short_number, (day_offset, selected) in enumerate(
         zip(day_offsets, manifest[:len(day_offsets)]), start=1
     ):

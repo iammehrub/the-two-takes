@@ -352,7 +352,7 @@ jobs:
           manifest = production_upgrade.render_shorts(
               voice, "A simple smoke test", "Everyday English"
           )
-          assert len(manifest) == 3, f"Expected 3 Shorts, received {len(manifest)}"
+          assert len(manifest) == 1, f"Expected 1 Short per long-video run, received {len(manifest)}"
           for item in manifest:
               output = work / "shorts" / item["file"]
               assert output.exists() and output.stat().st_size > 0, output
@@ -370,5 +370,5 @@ jobs:
               audio = json.loads(probe.stdout)["streams"][0]
               assert audio["codec_name"] == "aac" and audio["channels"] >= 2, audio
 
-          print("Vertical Shorts render smoke test passed: 3 captioned 1080x1920 videos with AAC stereo audio.")
+          print("Vertical Shorts render smoke test passed: 1 captioned 1080x1920 video with AAC stereo audio.")
           PY

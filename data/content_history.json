@@ -408,8 +408,17 @@
     "video_id": "ZE5i5Z8smq0",
     "title": "How to Make an Appointment by Phone in English",
     "topic": "How to Make an Appointment by Phone in English",
+    "link": "https://youtu.be/ZE5i5Z8smq0",
     "kind": "Podcast",
     "published": "2026-12-08T11:56:00.592622+00:00",
-    "script_sha256": "73f5cb80454e5888cd3e9eccf2a715ccc45e0c0c456938aa08476d3ed2c67bbb"
+    "notified_at": "2026-12-08T11:56:03.740084+00:00"
+  },
+  {
+    "video_id": "hbA9O6fm8uk",
+    "title": "How to Ask for Directions and Confirm the Route in English",
+    "topic": "How to Ask for Directions and Confirm the Route",
+    "kind": "Podcast",
+    "published": "2026-12-14T04:44:42.946613+00:00",
+    "script_sha256": "86ba5c084a5fa789ee24da6d772ae9293fbd83e62e53d6dd92fe67a14a8b9b94"
   }
 ]

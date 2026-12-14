@@ -1253,11 +1253,13 @@ def youtube_upload_one_short(topic):
     from publishing_schedule import short_publish_offsets
     day_offsets = short_publish_offsets(local_now.weekday())
     if not day_offsets:
+        # Manual recovery runs can happen on any weekday. Preserve the user's
+        # long-video -> next-day Short promise instead of silently skipping it.
+        day_offsets = (1,)
         print(
-            f"No Shorts are allocated to a long-video run on weekday {local_now.weekday()}; "
-            "the long-video cadence is Tuesday/Saturday."
+            f"Non-scheduled recovery run on weekday {local_now.weekday()}; "
+            "scheduling one Short for the next day at 08:00 Asia/Dhaka."
         )
-        return []
 
     if len(manifest) < len(day_offsets):
         print(
@@ -1362,8 +1364,15 @@ def youtube_upload_one_short(topic):
             )
             print(f"Short scheduled: {result['link']}")
         except Exception as exc:
-            print(f"Short candidate {day_offset} failed; continuing with remaining clips: {exc}")
+            raise RuntimeError(
+                f"Short candidate {day_offset} could not be scheduled; failing the run "
+                "so the missed Short is visible and recoverable."
+            ) from exc
 
+    if len(results) != len(day_offsets):
+        raise RuntimeError(
+            f"Expected {len(day_offsets)} scheduled Short(s), but only {len(results)} succeeded."
+        )
     print(f"Scheduled {len(results)} of {len(day_offsets)} Shorts allocated to this episode.")
     return results
 

@@ -92,8 +92,8 @@ def main() -> int:
 
     description = (
         str(item.get("description") or "Practice everyday English with Two Takes Podcast.")
-        + "\\n\\nWatch the full conversation: " + args.episode_url
-        + "\\n\\n" + " ".join(dict.fromkeys(tags))
+        + "\n\nWatch the full conversation: " + args.episode_url
+        + "\n\n" + " ".join(dict.fromkeys(tags))
     )[:4900]
     body = {
         "snippet": {
@@ -134,7 +134,7 @@ def main() -> int:
         "file": filename,
         "duration_seconds": duration,
     }
-    record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("SHORT_SCHEDULED " + json.dumps(record, ensure_ascii=False))
     return 0
 

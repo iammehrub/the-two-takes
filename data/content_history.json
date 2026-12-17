@@ -417,8 +417,17 @@
     "video_id": "hbA9O6fm8uk",
     "title": "How to Ask for Directions and Confirm the Route in English",
     "topic": "How to Ask for Directions and Confirm the Route",
+    "link": "https://youtu.be/hbA9O6fm8uk",
     "kind": "Podcast",
     "published": "2026-12-14T04:44:42.946613+00:00",
-    "script_sha256": "86ba5c084a5fa789ee24da6d772ae9293fbd83e62e53d6dd92fe67a14a8b9b94"
+    "notified_at": "2026-12-14T04:44:43.754387+00:00"
+  },
+  {
+    "video_id": "X6QXA0bu8os",
+    "title": "How to Return an Item to a Shop Politely",
+    "topic": "How to Return an Item to a Shop Politely",
+    "kind": "Podcast",
+    "published": "2026-12-17T08:52:57.744485+00:00",
+    "script_sha256": "91dcf351c94600ecfae10377e09008cf349bb039ee0946aff9d927f8f6b9c160"
   }
 ]

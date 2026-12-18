@@ -374,63 +374,20 @@ jobs:
           retention-days: 14
 
   finalize:
-    name: Disable recurring producers only after all 105 pairs are scheduled
+    name: Disable producers only after all 105 publish slots are confirmed
     needs: [prepare, schedule-episodes]
     if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
-      - name: Check whether all 105 planned Long slots have confirmed upload records
-        env:
-          TZ: Asia/Dhaka
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          import json
-          from datetime import date, datetime, time, timedelta, timezone
-          from pathlib import Path
-          from zoneinfo import ZoneInfo
-
-          first_tuesday = date(2026, 12, 22)
-          expected = set()
-          for i in range(105):
-              day = first_tuesday + timedelta(
-                  weeks=i // 2,
-                  days=0 if i % 2 == 0 else 4,
-              )
-              at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
-              
-              expected.add(at.astimezone(timezone.utc))
-
-          found = set()
-          root = Path("data/youtube_uploads")
-          if root.exists():
-              for path in root.glob("*.json"):
-                  try:
-                      record = json.loads(path.read_text(encoding="utf-8"))
-                      scheduled = record.get("scheduled_for")
-                      privacy = record.get("privacy)"
-                      if scheduled and privacy == "private":
-                          stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
-                          found.add(stamp.astimezone(timezone.utc))
-                  except (OSError, ValueError, json.JSONDecodeError):
-                      continue
-
-          missing = expected - found
-          print(f"Confirmed scheduled Long slots: {len(expected & found)}/105")
-          if missing:
-              print(f"Remaining unscheduled slots: {len(missing)}; daily retry queue stays enabled.")
-              raise SystemExit(0)
-
-          print("ALL_105_SLOTS_CONFIRMED")
-          PY
-      - name: Disable the old producer and finite batch scheduler
-        if: success()
+      - name: Verify the full 105-pair schedule before disabling producers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json, os, subprocess, sys
+          import json
+          import os
+          import subprocess
           from datetime import date, datetime, time, timedelta, timezone
           from pathlib import Path
           from zoneinfo import ZoneInfo
@@ -443,7 +400,6 @@ jobs:
                   days=0 if i % 2 == 0 else 4,
               )
               at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
-              
               expected.add(at.astimezone(timezone.utc))
 
           found = set()
@@ -453,18 +409,31 @@ jobs:
                   try:
                       record = json.loads(path.read_text(encoding="utf-8"))
                       scheduled = record.get("scheduled_for")
-                      privacy = record.get("privacy"
+                      privacy = record.get("privacy")
                       if scheduled and privacy == "private":
                           stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
                           found.add(stamp.astimezone(timezone.utc))
                   except (OSError, ValueError, json.JSONDecodeError):
                       continue
-          if not expected.issubset(found):
-              print(f"Only {len(expected & found)}/105 slots confirmed. Keeping automation enabled.")
-              sys.exit(0)
+
+          confirmed = expected & found
+          print(f"Confirmed scheduled Long slots: {len(confirmed)}/105")
+          missing = expected - found
+          if missing:
+              print(f"{len(missing)} slots remain. Daily retry queue stays enabled.")
+              raise SystemExit(0)
+
+          print("All 105 slots are confirmed private with publishAt. Disabling recurring producers.")
+          subprocess.run(
+              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/358952580/disable"],
+              check=True,
+          )
+          subprocess.run(
+              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/daily-podcast.yml/disable"],
+              check=True,
+          )
+          subprocess.run(
+              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/bulk-schedule.yml/disable"],
+              check=True,
+          )
           PY
-          if [[ "$?" -eq 0 ]]; then
-                      gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/358952580/disable"
-                      gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bulk-schedule.yml/disable"
-            echo "All 105 scheduled pairs are confirmed; recurring producers are now disabled."
-          fi

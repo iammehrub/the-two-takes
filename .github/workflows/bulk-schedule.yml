@@ -175,6 +175,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           BATCH_STORY_SEED: ${{ matrix.story_seed }}
+          BATCH_DAY_INDEX: ${{ needs.prepare.outputs.batch_day }}
           BATCH_LONG_PUBLISH_AT: ${{ matrix.long_publish_at }}
           BATCH_SHORT_PUBLISH_AT: ${{ matrix.short_publish_at }}
         run: |

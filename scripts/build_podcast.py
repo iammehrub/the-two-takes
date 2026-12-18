@@ -1163,8 +1163,20 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
 
     resp = req.execute(num_retries=5)
     vid = resp["id"]
-
-    print(f"YouTube upload complete. Video ID: {vid}")
+    if batch_long_at:
+        returned_status = resp.get("status", {})
+        expected_publish_at = video_status["publishAt"]
+        if (
+            returned_status.get("privacyStatus") != "private"
+            or returned_status.get("publishAt") != expected_publish_at
+        ):
+            raise RuntimeError(
+                "YouTube accepted the long video but did not confirm the requested schedule. "
+                f"Returned status: {returned_status!r}"
+            )
+        print(f"LONG_VIDEO_SCHEDULE_CONFIRMED: {vid} at {expected_publish_at}")
+    else:
+        print(f"YouTube upload complete. Video ID: {vid}")
 
     print("Uploading thumbnail...")
 
@@ -1376,6 +1388,16 @@ def youtube_upload_one_short(topic):
                 ),
             ).execute(num_retries=5)
             video_id = response["id"]
+            returned_status = response.get("status", {})
+            expected_publish_at = body["status"]["publishAt"]
+            if (
+                returned_status.get("privacyStatus") != "private"
+                or returned_status.get("publishAt") != expected_publish_at
+            ):
+                raise RuntimeError(
+                    "YouTube accepted the Short but did not confirm the requested schedule. "
+                    f"Returned status: {returned_status!r}"
+                )
             result = {
                 "video_id": video_id,
                 "title": short_title,

@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-18-two-takes-14-week-queue-final-retry",
-  "intent": "Generate distinct original English-learning episodes and pre-schedule every long video and matching Short privately for 14 weeks."
+  "batch": "2026-12-18-two-takes-52-week-gemini38-batch",
+  "intent": "Generate distinct original A2-B1 English-learning episodes and privately schedule each Long video with its matching Short for 52 weeks at the channel's established Bangladesh-time slots. Skip previously confirmed scheduled Long slots."
 }

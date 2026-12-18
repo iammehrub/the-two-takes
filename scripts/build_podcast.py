@@ -1179,14 +1179,24 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
         print(f"YouTube upload complete. Video ID: {vid}")
 
     print("Uploading thumbnail...")
-
-    yt.thumbnails().set(
-        videoId=vid,
-        media_body=MediaFileUpload(
-            str(thumb),
-            mimetype="image/jpeg"
+    thumbnail_uploaded = False
+    try:
+        yt.thumbnails().set(
+            videoId=vid,
+            media_body=MediaFileUpload(
+                str(thumb),
+                mimetype="image/jpeg"
+            )
+        ).execute(num_retries=5)
+        thumbnail_uploaded = True
+        print(f"THUMBNAIL_UPLOAD_CONFIRMED: {vid}")
+    except Exception as exc:
+        # Thumbnail failure must not strand a valid scheduled video or cause
+        # a retry to upload a duplicate episode.
+        print(
+            f"THUMBNAIL_UPLOAD_WARNING: {type(exc).__name__}: {exc}. "
+            "Continuing because the video schedule is already confirmed."
         )
-    ).execute(num_retries=5)
 
     upload_info = {
         "video_id": vid,
@@ -1196,6 +1206,7 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
         "kind": "Podcast",
         "privacy": "private" if batch_long_at else "public",
         "scheduled_for": body["status"].get("publishAt"),
+        "thumbnail_uploaded": thumbnail_uploaded,
         "published": datetime.now(timezone.utc).isoformat(),
     }
     (WORK / "youtube_upload.json").write_text(

@@ -7,6 +7,20 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 import requests
+import sys
+
+# Block stale over-sized matrix runs created by the old 22-pair batch plan.
+# The current scheduler explicitly supplies BATCH_DAY_INDEX and is unaffected.
+_batch_seed_guard = os.environ.get("BATCH_STORY_SEED", "").strip()
+_batch_day_guard = os.environ.get("BATCH_DAY_INDEX", "").strip()
+if _batch_seed_guard and not _batch_day_guard:
+    _legacy_slot = re.match(r"^Episode\\s+(\\d+)\\s*:", _batch_seed_guard, flags=re.I)
+    if _legacy_slot and int(_legacy_slot.group(1)) > 4:
+        raise SystemExit(
+            "Blocked stale oversized bulk job before rendering/uploading: "
+            "only the first four daily episode pairs are allowed."
+        )
+
 import build_podcast as app
 from kokoro import KPipeline
 

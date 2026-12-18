@@ -173,10 +173,10 @@ jobs:
               "the characters compare a too-direct phrase with a more natural one",
           ]
           entries = []
-          if 0 <= batch_day < 7:
-              first_index = batch_day * 15
-              for local_index in range(15):
-                  slot_index = first_index + local_index
+          # Fill the earliest unscheduled slots first. Failed slots remain at
+          # the front of the queue and are retried in the next daily batch.
+          if 0 <= batch_day < 30:
+              for slot_index in range(105):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
                       days=0 if slot_index % 2 == 0 else 4,
@@ -196,6 +196,8 @@ jobs:
                       "long_publish_at": long_at.isoformat(timespec="seconds"),
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
                   })
+                  if len(entries) >= 15:
+                      break
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"batch_day={batch_day}\n")
               out.write("matrix=" + json.dumps({"include": entries}, separators=(",", ":")) + "\n")
@@ -372,16 +374,97 @@ jobs:
           retention-days: 14
 
   finalize:
-    name: Disable recurring GitHub production after queue completion
+    name: Disable recurring producers only after all 105 pairs are scheduled
     needs: [prepare, schedule-episodes]
-    if: always() && needs.prepare.outputs.batch_day == '6' && needs.schedule-episodes.result == 'success'
+    if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
-      - name: Turn off the weekly producer and this finite batch scheduler
+      - name: Check whether all 105 planned Long slots have confirmed upload records
+        env:
+          TZ: Asia/Dhaka
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from datetime import date, datetime, time, timedelta, timezone
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          first_tuesday = date(2026, 12, 22)
+          expected = set()
+          for i in range(105):
+              day = first_tuesday + timedelta(
+                  weeks=i // 2,
+                  days=0 if i % 2 == 0 else 4,
+              )
+              at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
+              
+              expected.add(at.astimezone(timezone.utc))
+
+          found = set()
+          root = Path("data/youtube_uploads")
+          if root.exists():
+              for path in root.glob("*.json"):
+                  try:
+                      record = json.loads(path.read_text(encoding="utf-8"))
+                      scheduled = record.get("scheduled_for")
+                      privacy = record.get("privacy)"
+                      if scheduled and privacy == "private":
+                          stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
+                          found.add(stamp.astimezone(timezone.utc))
+                  except (OSError, ValueError, json.JSONDecodeError):
+                      continue
+
+          missing = expected - found
+          print(f"Confirmed scheduled Long slots: {len(expected & found)}/105")
+          if missing:
+              print(f"Remaining unscheduled slots: {len(missing)}; daily retry queue stays enabled.")
+              raise SystemExit(0)
+
+          print("ALL_105_SLOTS_CONFIRMED")
+          PY
+      - name: Disable the old producer and finite batch scheduler
+        if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/358952580/disable"
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bulk-schedule.yml/disable"
-          echo "All queued Two Takes videos are scheduled; recurring GitHub producers are now disabled."
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import date, datetime, time, timedelta, timezone
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          first_tuesday = date(2026, 12, 22)
+          expected = set()
+          for i in range(105):
+              day = first_tuesday + timedelta(
+                  weeks=i // 2,
+                  days=0 if i % 2 == 0 else 4,
+              )
+              at = datetime.combine(day, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka"))
+              
+              expected.add(at.astimezone(timezone.utc))
+
+          found = set()
+          root = Path("data/youtube_uploads")
+          if root.exists():
+              for path in root.glob("*.json"):
+                  try:
+                      record = json.loads(path.read_text(encoding="utf-8"))
+                      scheduled = record.get("scheduled_for")
+                      privacy = record.get("privacy"
+                      if scheduled and privacy == "private":
+                          stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
+                          found.add(stamp.astimezone(timezone.utc))
+                  except (OSError, ValueError, json.JSONDecodeError):
+                      continue
+          if not expected.issubset(found):
+              print(f"Only {len(expected & found)}/105 slots confirmed. Keeping automation enabled.")
+              sys.exit(0)
+          PY
+          if [[ "$?" -eq 0 ]]; then
+                      gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/358952580/disable"
+                      gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bulk-schedule.yml/disable"
+            echo "All 105 scheduled pairs are confirmed; recurring producers are now disabled."
+          fi

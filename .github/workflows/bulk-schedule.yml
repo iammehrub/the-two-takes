@@ -1,0 +1,257 @@
+name: Two Takes Bulk Scheduler
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/batch-queue/trigger.json"
+  schedule:
+    # A finite four-day batch; the final successful day disables all producers.
+    - cron: "15 3 * * *" # 09:15 Asia/Dhaka
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: two-takes-bulk-scheduler
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      batch_day: ${{ steps.matrix.outputs.batch_day }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Calculate today's 24 future publishing slots
+        id: matrix
+        env:
+          TZ: Asia/Dhaka
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from datetime import date, datetime, time, timedelta
+          from zoneinfo import ZoneInfo
+
+          start_date = date(2026, 12, 18)
+          first_tuesday = date(2026, 12, 22)
+          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
+          batch_day = (today - start_date).days
+          themes = [
+              "a student must explain that an online meeting link sends everyone to the wrong room",
+              "a traveller needs to change a bus ticket after noticing the destination is incorrect",
+              "a customer receives a parcel with one item missing and must contact the shop politely",
+              "two classmates misunderstand the time and place of a group presentation",
+              "a new employee needs to ask for clarification during a fast team meeting",
+              "a visitor arrives at a clinic and discovers the appointment name was entered incorrectly",
+              "a student must ask a librarian to locate a book that appears under a different title",
+              "a neighbour receives a building notice and needs to understand an unclear instruction",
+              "a passenger asks for help when a train platform changes at the last moment",
+              "a renter needs to report a small maintenance problem without sounding rude",
+              "a friend wants to decline an invitation while suggesting another day",
+              "a customer asks a restaurant to correct a takeaway order before leaving",
+              "a student explains a missed deadline and agrees on a realistic new date",
+              "a tourist checks into a hotel and finds that the booking details do not match",
+              "a team member needs to interrupt politely and add an important point",
+              "a person returns a borrowed item and discovers that a small part is missing",
+              "two friends plan a trip but misunderstand the budget and travel time",
+              "a customer asks a shop assistant to compare two similar products",
+              "a student needs to ask a teacher to repeat an instruction in simpler words",
+              "a caller leaves a message because the person they need is unavailable",
+              "a delivery worker cannot find the correct building entrance and asks for directions",
+              "a person needs to reschedule an appointment after receiving a time change",
+              "a new classmate joins a group chat and misunderstands a short message",
+              "a customer explains a billing mistake and asks for a clear breakdown",
+          ]
+          twists = [
+              "the first explanation creates a funny misunderstanding",
+              "one missing detail changes the best response",
+              "the listener asks an unexpected follow-up question",
+              "the characters compare a too-direct phrase with a more natural one",
+          ]
+          entries = []
+          if 0 <= batch_day < 4:
+              first_index = batch_day * 24
+              for local_index in range(24):
+                  slot_index = first_index + local_index
+                  slot_date = first_tuesday + timedelta(
+                      weeks=slot_index // 2,
+                      days=0 if slot_index % 2 == 0 else 4,
+                  )
+                  long_at = datetime.combine(
+                      slot_date, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka")
+                  )
+                  short_at = long_at + timedelta(days=1)
+                  theme = themes[slot_index % len(themes)]
+                  twist = twists[(slot_index // len(themes)) % len(twists)]
+                  entries.append({
+                      "slot_index": slot_index,
+                      "story_seed": f"Episode {slot_index + 1}: {theme}. Story twist: {twist}. Use a fresh plot, different examples and a resolved ending.",
+                      "long_publish_at": long_at.isoformat(timespec="seconds"),
+                      "short_publish_at": short_at.isoformat(timespec="seconds"),
+                  })
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"batch_day={batch_day}\\n")
+              out.write("matrix=" + json.dumps({"include": entries}, separators=(",", ":")) + "\\n")
+          print(f"Bangladesh date: {today}; batch day: {batch_day}; episode pairs in this batch: {len(entries)}")
+          if entries:
+              print(f"Slot range: {entries[0]['long_publish_at']} through {entries[-1]['short_publish_at']}")
+          PY
+
+  schedule-episodes:
+    name: Generate and schedule Two Takes episode ${{ matrix.slot_index }}
+    needs: prepare
+    if: needs.prepare.outputs.matrix != '{"include":[]}'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out latest main so duplicate protection sees prior batch episodes
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Install system packages
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick fonts-dejavu espeak-ng; then
+              break
+            fi
+            if [[ "$attempt" == "3" ]]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install lightweight YouTube auth dependencies
+        run: python -m pip install --disable-pip-version-check google-api-python-client google-auth google-auth-httplib2
+
+      - name: Verify YouTube OAuth and target channel
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python scripts/youtube_upload_preflight.py
+
+      - name: Install Python packages
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-podcast.txt
+
+      - name: Verify Kokoro English processing stack
+        run: |
+          python - <<'PY'
+          import spacy, en_core_web_sm
+          from kokoro import KPipeline
+          if spacy.__version__ != "3.8.3":
+              raise SystemExit(f"Expected spaCy 3.8.3, got {spacy.__version__}")
+          if en_core_web_sm.__version__ != "3.8.0":
+              raise SystemExit(f"Expected en_core_web_sm 3.8.0, got {en_core_web_sm.__version__}")
+          spacy.load("en_core_web_sm")
+          KPipeline(lang_code="a")
+          print("Kokoro and pinned English NLP stack ready.")
+          PY
+
+      - name: Generate and upload scheduled episode pair
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          USE_OPENAI_FOR_SCRIPT: ${{ vars.USE_OPENAI_FOR_SCRIPT }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          ENABLE_SHORTS: "true"
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          BATCH_STORY_SEED: ${{ matrix.story_seed }}
+          BATCH_LONG_PUBLISH_AT: ${{ matrix.long_publish_at }}
+          BATCH_SHORT_PUBLISH_AT: ${{ matrix.short_publish_at }}
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/content_guard.py scripts/openai_pipeline.py scripts/build_podcast.py scripts/production_upgrade.py scripts/audio_enhancements.py scripts/episode_qc.py scripts/dialogue_qc.py
+          PYTHONPATH=scripts python -u scripts/openai_pipeline.py
+
+      - name: Verify both YouTube uploads were scheduled
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          long_info = json.loads(Path("work/youtube_upload.json").read_text(encoding="utf-8"))
+          shorts_info = json.loads(Path("work/youtube_shorts.json").read_text(encoding="utf-8"))
+          if not long_info.get("video_id") or long_info.get("privacy") != "private" or not long_info.get("scheduled_for"):
+              raise SystemExit("Long video did not return a private scheduled upload record.")
+          if not shorts_info or any(not x.get("video_id") or not x.get("scheduled_for") for x in shorts_info):
+              raise SystemExit("Short did not return a scheduled upload record.")
+          print("LONG_SCHEDULED", long_info["video_id"], long_info["scheduled_for"])
+          for item in shorts_info:
+              print("SHORT_SCHEDULED", item["video_id"], item["scheduled_for"])
+          PY
+
+      - name: Persist upload record and content history
+        if: success()
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from pathlib import Path
+          info = json.loads(Path("work/youtube_upload.json").read_text(encoding="utf-8"))
+          info["notified_at"] = datetime.now(timezone.utc).isoformat()
+          upload_dir = Path("data/youtube_uploads")
+          upload_dir.mkdir(parents=True, exist_ok=True)
+          (upload_dir / f"{info['video_id']}.json").write_text(
+              json.dumps(info, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+          )
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/content_history.json data/youtube_uploads/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Record bulk-scheduled Two Takes episode"
+          for attempt in 1 2 3 4 5; do
+            if git push; then exit 0; fi
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort || true; git pull --rebase origin main; }
+          done
+          echo "Could not persist content history after upload."
+          exit 1
+
+      - name: Save review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-takes-bulk-${{ matrix.slot_index }}
+          path: |
+            work/youtube_upload.json
+            work/youtube_shorts.json
+            work/production_report.json
+            work/production_report.txt
+            work/thumbnail.jpg
+          if-no-files-found: ignore
+          retention-days: 14
+
+  finalize:
+    name: Disable recurring GitHub production after queue completion
+    needs: [prepare, schedule-episodes]
+    if: always() && needs.prepare.outputs.batch_day == '3' && needs.schedule-episodes.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Turn off the weekly producer and this finite batch scheduler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/358952580/disable"
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bulk-schedule.yml/disable"
+          echo "All queued Two Takes videos are scheduled; recurring GitHub producers are now disabled."

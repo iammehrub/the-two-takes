@@ -272,6 +272,8 @@ RECENTLY PUBLISHED EPISODES — DO NOT REPEAT OR PARAPHRASE THESE:
 EDITORIAL DIRECTION:
 Choose ONE highly relatable, specific real-life situation or problem that an English learner genuinely faces. Prefer a vivid situation with a small stake, surprise, misunderstanding, awkward moment, decision or useful outcome. Do not make another generic lesson such as "speak with confidence", "daily routine", "small talk tips" or "learn useful phrases".
 Potential territory includes travel problems, first-day-at-work moments, group conversations, online meetings, renting a room, customer service, making plans, misunderstandings, interviews, social invitations and listening traps. Select a fresh angle not already covered above.
+Batch story seed: {os.environ.get("BATCH_STORY_SEED", "").strip() or "Choose a new practical scenario not covered in the previous episodes."}
+Treat the batch story seed as the central situation, not a loose suggestion. Make the plot, examples and dialogue specific to it.
 The episode must teach practical English naturally through an entertaining conversation—not sound like a classroom lecture.
 
 Write an ORIGINAL two-host script of 650–750 spoken words, with at least 30 dialogue turns and balanced participation. Aim for a focused 5–6 minute episode, not a padded lecture.
@@ -1119,6 +1121,24 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
         }:
             cleaned_tags.append(tag)
 
+    batch_long_at = os.environ.get("BATCH_LONG_PUBLISH_AT", "").strip()
+    if batch_long_at:
+        scheduled_time = datetime.fromisoformat(batch_long_at.replace("Z", "+00:00"))
+        if scheduled_time.tzinfo is None:
+            raise RuntimeError("BATCH_LONG_PUBLISH_AT must include a timezone offset")
+        if scheduled_time <= datetime.now(scheduled_time.tzinfo):
+            raise RuntimeError("BATCH_LONG_PUBLISH_AT must be in the future")
+        video_status = {
+            "privacyStatus": "private",
+            "publishAt": scheduled_time.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "selfDeclaredMadeForKids": False
+        }
+    else:
+        video_status = {
+            "privacyStatus": "public",
+            "selfDeclaredMadeForKids": False
+        }
+
     body = {
         "snippet": {
             "title": title,
@@ -1126,10 +1146,7 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
             "categoryId": "27",
             "tags": cleaned_tags[:15]
         },
-        "status": {
-            "privacyStatus": "public",
-            "selfDeclaredMadeForKids": False
-        }
+        "status": video_status
     }
 
     print(f"Uploading video: {video}")
@@ -1165,6 +1182,8 @@ def youtube_upload(video, thumb, title, topic, script, hook, credits):
         "topic": topic[:300],
         "link": f"https://youtu.be/{vid}",
         "kind": "Podcast",
+        "privacy": "private" if batch_long_at else "public",
+        "scheduled_for": body["status"].get("publishAt"),
         "published": datetime.now(timezone.utc).isoformat(),
     }
     (WORK / "youtube_upload.json").write_text(
@@ -1251,8 +1270,14 @@ def youtube_upload_one_short(topic):
             pass
 
     local_now = datetime.now(ZoneInfo("Asia/Dhaka"))
+    batch_short_at = os.environ.get("BATCH_SHORT_PUBLISH_AT", "").strip()
+    batch_short_time = None
+    if batch_short_at:
+        batch_short_time = datetime.fromisoformat(batch_short_at.replace("Z", "+00:00"))
+        if batch_short_time.tzinfo is None or batch_short_time <= datetime.now(batch_short_time.tzinfo):
+            raise RuntimeError("BATCH_SHORT_PUBLISH_AT must be a future ISO-8601 time with timezone")
     from publishing_schedule import short_publish_offsets
-    day_offsets = short_publish_offsets(local_now.weekday())
+    day_offsets = (0,) if batch_short_time else short_publish_offsets(local_now.weekday())
     if not day_offsets:
         # Manual recovery runs can happen on any weekday. Preserve the user's
         # long-video -> next-day Short promise instead of silently skipping it.
@@ -1286,8 +1311,12 @@ def youtube_upload_one_short(topic):
             print(f"Short duration {clip_duration:.1f}s is outside 18–35s; skipping.")
             continue
 
-        publish_time = (local_now + timedelta(days=day_offset)).replace(
-            hour=8, minute=0, second=0, microsecond=0
+        publish_time = (
+            batch_short_time.astimezone(ZoneInfo("Asia/Dhaka"))
+            if batch_short_time
+            else (local_now + timedelta(days=day_offset)).replace(
+                hour=8, minute=0, second=0, microsecond=0
+            )
         )
         base_title = str(
             selected.get("title") or topic or "Everyday English"
@@ -1326,7 +1355,7 @@ def youtube_upload_one_short(topic):
             },
             "status": {
                 "privacyStatus": "private",
-                "publishAt": publish_time.isoformat(timespec="seconds"),
+                "publishAt": publish_time.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
                 "selfDeclaredMadeForKids": False,
             },
         }

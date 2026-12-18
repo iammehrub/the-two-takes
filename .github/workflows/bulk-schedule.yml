@@ -199,33 +199,59 @@ jobs:
               print("SHORT_SCHEDULED", item["video_id"], item["scheduled_for"])
           PY
 
-      - name: Persist upload record and content history
+      - name: Persist unique YouTube upload record
         if: success()
         run: |
           set -euo pipefail
-          python - <<'PY'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Each episode gets its own JSON record. Do not rewrite the shared
+          # content_history.json from parallel jobs; content_guard reads these
+          # per-video files as part of its duplicate protection.
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+
+            python - <<'PY'
           import json
           from datetime import datetime, timezone
           from pathlib import Path
-          info = json.loads(Path("work/youtube_upload.json").read_text(encoding="utf-8"))
+
+          info_path = Path("work/youtube_upload.json")
+          if not info_path.exists():
+              raise RuntimeError("YouTube upload record is missing.")
+          info = json.loads(info_path.read_text(encoding="utf-8"))
+          video_id = str(info.get("video_id", "")).strip()
+          if not video_id:
+              raise RuntimeError("YouTube upload record has no video_id.")
+          if info.get("privacy") != "private" or not info.get("scheduled_for"):
+              raise RuntimeError("Refusing to persist an upload that is not confirmed scheduled.")
           info["notified_at"] = datetime.now(timezone.utc).isoformat()
           upload_dir = Path("data/youtube_uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
-          (upload_dir / f"{info['video_id']}.json").write_text(
-              json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+          (upload_dir / f"{video_id}.json").write_text(
+              json.dumps(info, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
           )
+          print(f"Prepared unique upload record for {video_id}.")
           PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/content_history.json data/youtube_uploads/
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Record bulk-scheduled Two Takes episode"
-          for attempt in 1 2 3 4 5; do
-            if git push; then exit 0; fi
-            git fetch origin main
-            git rebase origin/main || { git rebase --abort || true; git pull --rebase origin main; }
+
+            video_id="$(python -c 'import json; print(json.load(open("work/youtube_upload.json", encoding="utf-8"))["video_id"])')"
+            git add "data/youtube_uploads/${video_id}.json"
+            if git diff --cached --quiet; then
+              echo "Upload record is already on main."
+              exit 0
+            fi
+            git commit -m "Record bulk-scheduled Two Takes upload ${video_id}"
+            if git push; then
+              echo "UPLOAD_RECORD_PERSISTED: ${video_id}"
+              exit 0
+            fi
+            echo "Main advanced during persistence attempt ${attempt}; refreshing and retrying."
           done
-          echo "Could not persist content history after upload."
+
+          echo "Could not persist the unique upload record after 5 attempts."
           exit 1
 
       - name: Save review artifacts

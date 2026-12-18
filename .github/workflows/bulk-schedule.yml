@@ -25,6 +25,10 @@ jobs:
       batch_day: ${{ steps.matrix.outputs.batch_day }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
+      - name: Check out upload records before calculating missing slots
+        uses: actions/checkout@v6
+        with:
+          ref: main
       - name: Calculate today's 4 conservative publishing slots
         id: matrix
         env:
@@ -33,8 +37,23 @@ jobs:
           python - <<'PY'
           import json
           import os
-          from datetime import date, datetime, time, timedelta
+          from datetime import date, datetime, time, timedelta, timezone
+          from pathlib import Path
           from zoneinfo import ZoneInfo
+
+          # Avoid creating duplicate uploads when an interrupted batch is retried.
+          already_scheduled_long = set()
+          upload_dir = Path("data/youtube_uploads")
+          if upload_dir.exists():
+              for record_path in upload_dir.glob("*.json"):
+                  try:
+                      record = json.loads(record_path.read_text(encoding="utf-8"))
+                      scheduled = str(record.get("scheduled_for", "")).strip()
+                      if scheduled and record.get("privacy") == "private":
+                          parsed = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
+                          already_scheduled_long.add(parsed.astimezone(timezone.utc))
+                  except (OSError, ValueError, json.JSONDecodeError):
+                      continue
 
           start_date = date(2026, 12, 18)
           first_tuesday = date(2026, 12, 22)
@@ -84,6 +103,9 @@ jobs:
                   long_at = datetime.combine(
                       slot_date, time(8, 0), tzinfo=ZoneInfo("Asia/Dhaka")
                   )
+                  if long_at.astimezone(timezone.utc) in already_scheduled_long:
+                      print(f"Skipping slot {slot_index}: Long video already scheduled for {long_at.isoformat()}")
+                      continue
                   short_at = long_at + timedelta(days=1)
                   theme = themes[slot_index % len(themes)]
                   twist = twists[(slot_index // len(themes)) % len(twists)]

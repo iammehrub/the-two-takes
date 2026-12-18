@@ -438,5 +438,13 @@
     "kind": "Podcast",
     "published": "2026-12-18T15:57:57.305782+00:00",
     "script_sha256": "afffae0df429e34d4c65f9d11994b8fe2c3bc868242a37b1c8c28a654da64fc2"
+  },
+  {
+    "video_id": "DDPgUGY2YEA",
+    "title": "How to Change a Bus Ticket When You Made a Mistake",
+    "topic": "Episode 2: a traveller needs to change a bus ticket after noticing the destination is incorrect.",
+    "link": "https://youtu.be/DDPgUGY2YEA",
+    "kind": "Podcast",
+    "published": "2026-12-18T16:00:04.500000+00:00"
   }
 ]

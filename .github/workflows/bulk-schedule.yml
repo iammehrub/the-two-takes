@@ -60,10 +60,10 @@ jobs:
           today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           batch_day = (today - start_date).days
           themes = [
-              "a student must explain that an online meeting link sends everyone to the wrong room",
-              "a traveller needs to change a bus ticket after noticing the destination is incorrect",
+              "a visitor asks a community centre how to enrol in a weekend art class and whether a trial session is available",
+              "a customer calls a home repair company to check whether its technicians cover their neighbourhood before booking",
               "a customer receives a parcel with one item missing and must contact the shop politely",
-              "two classmates misunderstand the time and place of a group presentation",
+              "an attendee asks a conference desk for a replacement name badge after noticing a spelling mistake",
               "a new employee needs to ask for clarification during a fast team meeting",
               "a visitor arrives at a clinic and discovers the appointment name was entered incorrectly",
               "a student must ask a librarian to locate a book that appears under a different title",

@@ -231,7 +231,7 @@ jobs:
           upload_dir = Path("data/youtube_uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
           (upload_dir / f"{video_id}.json").write_text(
-              json.dumps(info, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(info, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8",
           )
           print(f"Prepared unique upload record for {video_id}.")

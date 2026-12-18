@@ -74,8 +74,8 @@ jobs:
           ]
           entries = []
           if 0 <= batch_day < 4:
-              first_index = batch_day * 24
-              for local_index in range(24):
+              first_index = batch_day * 22
+              for local_index in range(22):
                   slot_index = first_index + local_index
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,

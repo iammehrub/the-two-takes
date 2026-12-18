@@ -12,10 +12,6 @@ on:
         required: false
         default: Manual
         type: string
-  schedule:
-    # Two long videos: Tuesday and Saturday; each run schedules one Short for the following day (Wednesday/Sunday).
-    - cron: '0 2 * * 2,6'  # 08:00 Asia/Dhaka (GitHub cron uses UTC)
-
 permissions:
   actions: read
   contents: write

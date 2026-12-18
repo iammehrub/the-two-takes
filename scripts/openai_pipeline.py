@@ -356,7 +356,10 @@ def make_episode(news=None):
             break
 
     trend_context = "(Disabled: this channel now covers practical English learning only.)"
-    topic_bank = fallback_topic_bank
+    batch_story_seed = os.environ.get("BATCH_STORY_SEED", "").strip()
+    topic_bank = [batch_story_seed] if batch_story_seed else fallback_topic_bank
+    if batch_story_seed:
+        print(f"BULK_STORY_SEED_ACTIVE: {batch_story_seed[:180]}")
 
     recent_context = recent_content_context(20)
     demand_rows = youtube_demand_snapshot()
@@ -376,7 +379,7 @@ CHANNEL POSITIONING — KEEP THIS DISTINCT:
 REFERENCE FORMAT: SPEAK ENGLISH WITH CLASS / ENGLISH-LEARNING PODCAST GENRE — ADAPT THE FORMAT, KEEP EVERYTHING ORIGINAL
 - Recreate the same broad viewer experience: a calm, friendly English-learning podcast built around natural conversation, relatable life topics, vocabulary teaching, and speaking practice.
 - Do NOT copy their scripts, exact wording, recurring catchphrases, episode titles, thumbnail artwork, logos, characters, or distinctive branding. Two Takes Podcast must remain original.
-- OPENING: begin with a relatable learner problem, natural question, or useful phrase. Make the first spoken line the hook, then continue directly into the conversation.
+- OPENING: begin inside a specific real-life moment with an actual line someone might say. Avoid generic "Have you ever..." openings. Make the first spoken line the hook, then move directly into the problem and useful response.
 - NO INTRO: do not greet or welcome viewers, introduce the hosts or channel, announce the episode, or insert an opening music sting. No spoken branding before the conversation.
 - MAIN CONVERSATION: Himel and Niha should feel like real friends/teachers talking about one continuous topic. Use personal examples, questions, follow-up questions, light disagreement, clarification, and natural reactions. Do not read a lecture.
 - LESSON ARCHITECTURE: Hook -> real conversation -> phrase tour -> speaking/shadowing practice -> recap -> concise sign-off.
@@ -440,14 +443,14 @@ TITLE/PACKAGING RULES:
 - Put the main searchable phrase near the beginning. Use natural English; do not stuff keywords.
 - Do not start the title with "Two Takes Podcast" or use episode numbers.
 - Make all titles accurate, specific, and useful; no misleading clickbait.
-- One title should be directly searchable, one should sound like a natural practice session, and one should combine search clarity with curiosity.
+- One title should be directly searchable, one should sound like a natural practice session, and one should combine search clarity with curiosity. Avoid starting every episode with "How to"; vary the title angle while keeping the exact learner situation clear.
 - Choose the strongest primary title as "title".
 - Produce "thumbnail_text" with only 2–4 short words, different wording from the full title when possible.
 - Thumbnail text must be truthful to the actual episode.
 
 CONTENT / RETENTION RULES:
 - Write an original 400–420 word two-host script, aiming for approximately 2:45–3:15 total runtime including practice pauses and the musical tail. Keep language at A2–B1: short sentences, familiar words, and explain any necessary idiom.
-- First 12 seconds: Himel states a relatable learner problem, then gives the concrete one-sentence promise: "By the end of this, you'll be able to ____." No welcome, channel intro, episode announcement, or opening sting. By 30 seconds, the viewer must have heard the first useful phrase or attempted the first listening task.
+- First 12 seconds: show the exact problem in a specific situation, then give the concrete one-sentence promise: "By the end of this, you'll be able to ____." No generic rhetorical question, welcome, channel intro, episode announcement, or opening sting. By 20 seconds, the viewer must hear the first useful phrase or attempt the listening task.
 - Follow this timed teaching structure: Hook and promise (0:00–0:12); immediate model/example or first listening challenge (0:12–0:30); focused real-life dialogue (0:30–1:10); teach 3 useful phrases with simple meanings and natural examples (1:10–2:05); repeat with us (2:05–2:40); final 20 seconds: one quick recap and one easy comment question. Keep the total finished video near 3 minutes.
 - The hosts should model one realistic everyday situation and show the target language in context before explaining it. Do not turn the episode into a lecture. Start the first example immediately after the promise; no long anecdote or background setup.
 - For every listening-challenge episode, play the first short listening sample and ask the viewer to answer within the first 20 seconds. Do not explain the challenge for a minute before letting the viewer try it.

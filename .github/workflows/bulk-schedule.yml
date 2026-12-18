@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: main
-      - name: Calculate today's 4 conservative publishing slots
+      - name: Calculate today's 15 one-year publishing slots
         id: matrix
         env:
           TZ: Asia/Dhaka
@@ -84,6 +84,87 @@ jobs:
               "a person needs to reschedule an appointment after receiving a time change",
               "a new classmate joins a group chat and misunderstands a short message",
               "a customer explains a billing mistake and asks for a clear breakdown",
+              "a customer asks for a refund after being charged twice for one order",
+              "a student asks to use a quiet study room that appears to be reserved",
+              "a traveller reports that their luggage tag is missing at the airport desk",
+              "a flatmate suggests a fair way to divide shared household bills",
+              "a job applicant asks for one extra day to submit a form",
+              "a customer asks how to return an online order before it is dispatched",
+              "a shop assistant explains that an item is out of stock and suggests an alternative",
+              "a visitor needs to correct a spelling mistake in a hotel reservation",
+              "a passenger asks how to renew a monthly bus pass",
+              "a customer checks whether shoes can be exchanged for another size",
+              "a neighbour politely asks someone to lower music during study time",
+              "a caller asks the other person to repeat an address slowly",
+              "a passenger describes a lost bag to a station information desk",
+              "a hotel guest asks for a quieter room after hearing hallway noise",
+              "a customer asks for a receipt and warranty details before buying an appliance",
+              "a visitor asks for directions to a shop inside a large mall",
+              "a passenger explains that a train ticket will not scan at the gate",
+              "two friends change their outdoor plans because the weather forecast changed",
+              "two teammates need to divide tasks before a shared presentation",
+              "a friend explains that they need a quiet evening instead of going out",
+              "a hotel guest asks whether a later checkout is possible",
+              "a customer asks for a meal without a particular spicy ingredient",
+              "a guest asks whether an event has a vegetarian meal option",
+              "a job candidate confirms an online interview time and checks the meeting link",
+              "a team member explains that a task deadline has moved forward",
+              "a student asks a classmate for notes after missing a lesson",
+              "a parent asks the school office for details about an upcoming event",
+              "a student borrows a calculator from the school office and asks about its return time",
+              "a student explains that they misunderstood a timetable and missed a meeting",
+              "a customer asks a service agent to explain a confusing charge in simple words",
+              "a homeowner books a repair visit and confirms the available time window",
+              "a customer asks how to stop an unwanted recurring email newsletter",
+              "a shopper asks a cashier to explain why the shelf price is different",
+              "a friend cannot attend a planned event and suggests a different activity",
+              "a customer asks a delivery company to investigate a package that arrived late",
+              "a colleague asks a teammate to speak a little more slowly during a call",
+              "an employee explains that they are unavailable for one shift and suggests a swap",
+              "a shopper asks whether the store can hold an item until the afternoon",
+              "a traveller compares two routes and asks which one has fewer changes",
+              "a visitor asks a receptionist where to wait before an appointment",
+              "a student asks a teacher for specific feedback on a recent assignment",
+              "a new employee asks which part of a task should be done first",
+              "a group of classmates agrees on a time for a study session",
+              "two friends politely disagree about which route to take on a day trip",
+              "a friend asks for a borrowed book back before the weekend",
+              "a student asks how to borrow sports equipment and where to return it",
+              "a customer requests a refund for a ticket bought twice by mistake",
+              "a passenger asks a driver to confirm the correct street name",
+              "a tourist asks someone to identify a nearby landmark",
+              "a visitor asks a museum staff member about opening and closing times",
+              "a passenger checks the baggage allowance before a flight",
+              "a traveller explains that a luggage label has come loose",
+              "a hotel guest reports that a small item is missing from the room",
+              "three friends ask a restaurant to split one bill fairly",
+              "a customer asks for separate receipts for two purchases",
+              "a caller explains that an online payment did not go through",
+              "a person asks to move an appointment to a later date",
+              "a team member asks to move a remote meeting to another time",
+              "a colleague points out that a shared file is saved in the wrong folder",
+              "a new team member asks for a clearer explanation of a project instruction",
+              "an employee gives a short progress update and mentions one delay",
+              "a friend asks for a recommendation for a beginner-friendly book",
+              "two classmates explain that they misunderstood a joke in a message",
+              "a caller asks how to spell a person's name correctly",
+              "a visitor makes natural small talk while waiting at a community event",
+              "a person responds to a compliment in a relaxed and natural way",
+              "a newcomer asks politely to join a conversation between classmates",
+              "a student apologises for arriving late and asks what they missed",
+              "a caller says they did not hear the other person's name clearly",
+              "a customer asks for a little more time to decide during a phone call",
+              "a person asks a company to remove an outdated email address from its mailing list",
+              "a visitor explains that the directions on a sign are unclear",
+              "a customer asks whether a shop is open during a public holiday",
+              "a passenger asks for help understanding a station announcement",
+              "a colleague needs to explain that two similar documents were mixed up",
+              "a student tells a teacher that an assignment file would not upload",
+              "a customer asks a hotel to correct the number of guests on a booking",
+              "a friend asks whether a meeting place is indoors or outdoors",
+              "a shopper asks an assistant to explain the difference between two product features",
+              "a person asks a neighbour to accept a parcel while they are away",
+              "a new worker asks how to request a day off politely"
           ]
           twists = [
               "the first explanation creates a funny misunderstanding",
@@ -93,8 +174,8 @@ jobs:
           ]
           entries = []
           if 0 <= batch_day < 7:
-              first_index = batch_day * 4
-              for local_index in range(4):
+              first_index = batch_day * 15
+              for local_index in range(15):
                   slot_index = first_index + local_index
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,

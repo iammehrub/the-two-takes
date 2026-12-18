@@ -49,7 +49,8 @@ REQUIRES_NEWS = True  # Legacy mode; the evergreen pipeline disables this.
 # GEMINI MODELS
 # ============================================================
 
-GEMINI_TEXT_MODEL = "gemini-2.5-flash"
+GEMINI_TEXT_MODEL = "gemini-3.8-flash"
+GEMINI_TEXT_FALLBACKS = ["gemini-3.5-flash-lite"]
 GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 
 
@@ -58,110 +59,127 @@ GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 # ============================================================
 
 def gemini_generate(prompt, temperature=0.9):
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_TEXT_MODEL}:generateContent"
-    )
-
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {
-                        "text": prompt
-                    }
-                ]
-            }
-        ],
-        "generationConfig": {
-            "temperature": temperature,
-            "maxOutputTokens": 7000,
-            "thinkingConfig": {
-                "thinkingBudget": 0
-            }
-        }
-    }
-
-    retry_statuses = {429, 500, 502, 503, 504}
+    """Generate with the current Gemini model, falling back to a current Lite model."""
+    retry_statuses = {408, 429, 500, 502, 503, 504}
+    model_chain = [GEMINI_TEXT_MODEL] + [
+        model for model in GEMINI_TEXT_FALLBACKS if model != GEMINI_TEXT_MODEL
+    ]
     last_error = None
 
-    for attempt in range(1, 5):
-        try:
-            print(f"Gemini text attempt {attempt}/4...")
+    for model in model_chain:
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent"
+        )
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {
+                            "text": prompt
+                        }
+                    ]
+                }
+            ],
+            "generationConfig": {
+                "temperature": temperature,
+                "maxOutputTokens": 9000
+            }
+        }
+        # Gemini 3.8 supports explicit low thinking. Do not send legacy
+        # thinkingBudget=0: that parameter belongs to earlier model families.
+        if model == "gemini-3.8-flash":
+            payload["generationConfig"]["thinkingConfig"] = {
+                "thinkingLevel": "low"
+            }
 
-            r = requests.post(
-                url,
-                headers={
-                    "x-goog-api-key": GEMINI,
-                    "Content-Type": "application/json"
-                },
-                json=payload,
-                timeout=(30, 240)
-            )
+        model_succeeded = False
+        for attempt in range(1, 4):
+            try:
+                print(f"Gemini text model {model}, attempt {attempt}/3...")
+                response = requests.post(
+                    url,
+                    headers={
+                        "x-goog-api-key": GEMINI,
+                        "Content-Type": "application/json"
+                    },
+                    json=payload,
+                    timeout=(30, 300)
+                )
 
-            if r.status_code in retry_statuses:
+                if response.status_code in retry_statuses:
+                    last_error = (
+                        f"{model} HTTP {response.status_code}: "
+                        f"{response.text[:800]}"
+                    )
+                    if attempt < 3:
+                        wait_time = min(30, 5 * (2 ** (attempt - 1)))
+                        print(
+                            f"Temporary Gemini error; retrying {model} "
+                            f"in {wait_time}s..."
+                        )
+                        time.sleep(wait_time)
+                        continue
+                    print(f"Model {model} unavailable after retries; trying next model.")
+                    break
+
+                if response.status_code >= 400:
+                    raise RuntimeError(
+                        f"Gemini text API {response.status_code} on {model}: "
+                        f"{response.text[:1200]}"
+                    )
+
+                data = response.json()
+                candidates = data.get("candidates", [])
+                if not candidates:
+                    last_error = f"{model} returned no candidates"
+                    print(last_error)
+                    break
+
+                parts = candidates[0].get("content", {}).get("parts", [])
+                text_parts = [
+                    part.get("text", "")
+                    for part in parts
+                    if part.get("text")
+                ]
+                generated = "".join(text_parts).strip()
+                if generated:
+                    print(f"Gemini generation succeeded with {model}.")
+                    return generated
+
                 last_error = (
-                    f"Gemini text temporary error "
-                    f"{r.status_code}: {r.text[:500]}"
+                    f"{model} returned no text content; "
+                    f"finishReason={candidates[0].get('finishReason')!r}"
                 )
-                wait_time = 5 * attempt
-                print(
-                    f"Temporary Gemini error. "
-                    f"Retrying in {wait_time}s..."
-                )
-                time.sleep(wait_time)
-                continue
+                print(last_error)
+                break
 
-            if r.status_code >= 400:
-                raise RuntimeError(
-                    f"Gemini text API {r.status_code}: "
-                    f"{r.text[:1000]}"
-                )
+            except requests.exceptions.Timeout as exc:
+                last_error = f"{model} timeout on attempt {attempt}: {exc}"
+                if attempt < 3:
+                    wait_time = min(30, 5 * (2 ** (attempt - 1)))
+                    print(f"Gemini timed out; retrying {model} in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    print(f"Model {model} timed out after retries; trying next model.")
 
-            data = r.json()
-            candidates = data.get("candidates", [])
+            except requests.exceptions.RequestException as exc:
+                last_error = f"{model} network error: {exc}"
+                if attempt < 3:
+                    wait_time = min(30, 5 * (2 ** (attempt - 1)))
+                    print(f"Gemini network error; retrying {model} in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    print(f"Model {model} network failure; trying next model.")
 
-            if not candidates:
-                raise RuntimeError("Gemini text returned no candidates")
-
-            parts = (
-                candidates[0]
-                .get("content", {})
-                .get("parts", [])
-            )
-
-            text_parts = [
-                part.get("text", "")
-                for part in parts
-                if part.get("text")
-            ]
-
-            if not text_parts:
-                raise RuntimeError("Gemini text returned no text content")
-
-            return "".join(text_parts).strip()
-
-        except requests.exceptions.Timeout as e:
-            last_error = f"Gemini text timeout on attempt {attempt}: {e}"
-            wait_time = 5 * attempt
-            print(
-                f"Gemini text timed out. "
-                f"Retrying in {wait_time}s..."
-            )
-            time.sleep(wait_time)
-
-        except requests.exceptions.RequestException as e:
-            last_error = f"Gemini text network error: {e}"
-            wait_time = 5 * attempt
-            print(
-                f"Network error. Retrying in {wait_time}s..."
-            )
-            time.sleep(wait_time)
+        if model_succeeded:
+            break
 
     raise RuntimeError(
-        "Gemini text generation failed after 4 attempts. "
+        "Gemini text generation failed on all configured current models. "
         f"Last error: {last_error}"
     )
+
 
 
 # ============================================================

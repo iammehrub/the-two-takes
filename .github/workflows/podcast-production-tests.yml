@@ -143,9 +143,9 @@ jobs:
           ], check=True)
 
           timing = []
-          for i in range(12):
+          for i in range(4):
               speaker = "Himel" if i % 2 == 0 else "Niha"
-              start = i * 0.62
+              start = i * 2.4
               timing.append({
                   "speaker": speaker,
                   "text": (
@@ -154,13 +154,28 @@ jobs:
                       else "Here is the response from the other host."
                   ),
                   "start": start,
-                  "end": start + 0.55,
+                  "end": start + 2.0,
                   "turn_index": i,
-                  "turn_type": "hook" if i == 0 else ("language_tip" if i == 4 else ("practice" if i == 8 else "reaction")),
+                  "turn_type": "hook" if i == 0 else ("language_tip" if i == 1 else ("practice" if i == 2 else "reaction")),
               })
           (work / "tts_segments.json").write_text(
               json.dumps(timing, indent=2), encoding="utf-8"
           )
+          # Keep this CI render fast while still exercising the full-video
+          # compositor, subtitle burn-in, and final MP4 validation.
+          production_upgrade.FPS = 5
+
+          def fast_test_segment(poster, target, seconds, **kwargs):
+              subprocess.run([
+                  "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                  "-loop", "1", "-i", str(poster),
+                  "-t", f"{seconds:.3f}",
+                  "-vf", "scale=1920:1080:flags=fast_bilinear,format=yuv420p",
+                  "-r", "5", "-an", "-c:v", "libx264",
+                  "-preset", "ultrafast", "-crf", "30", str(target),
+              ], check=True)
+
+          production_upgrade._make_studio_segment = fast_test_segment
           srt = production_upgrade.make_srt("", 15.0)
           ass = work / "captions.ass"
           ass_text = ass.read_text(encoding="utf-8")

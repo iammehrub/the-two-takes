@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: main
-      - name: Calculate today's 15 one-year publishing slots
+      - name: Calculate today's 2 one-year publishing slots
         id: matrix
         env:
           TZ: Asia/Dhaka
@@ -175,8 +175,8 @@ jobs:
           entries = []
           # Fill the earliest unscheduled slots first. Failed slots remain at
           # the front of the queue and are retried in the next daily batch.
-          if 0 <= batch_day < 30:
-              for slot_index in range(105):
+          if batch_day >= 0:
+              for slot_index in range(104):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,
                       days=0 if slot_index % 2 == 0 else 4,
@@ -196,7 +196,7 @@ jobs:
                       "long_publish_at": long_at.isoformat(timespec="seconds"),
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
                   })
-                  if len(entries) >= 15:
+                  if len(entries) >= 2:
                       break
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"batch_day={batch_day}\n")
@@ -374,27 +374,27 @@ jobs:
           retention-days: 14
 
   finalize:
-    name: Disable producers only after all 105 publish slots are confirmed
+    name: Verify scheduled slots and keep workflows enabled
     needs: [prepare, schedule-episodes]
-    if: always() && fromJSON(needs.prepare.outputs.batch_day) >= 0
+    if: always() && needs.prepare.result == 'success' && fromJSON(needs.prepare.outputs.batch_day) >= 0
     runs-on: ubuntu-latest
     steps:
-      - name: Verify the full 105-pair schedule before disabling producers
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Check out confirmed upload records
+        uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Verify Long schedules; keep producers enabled
         run: |
           set -euo pipefail
           python - <<'PY'
           import json
-          import os
-          import subprocess
           from datetime import date, datetime, time, timedelta, timezone
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
           first_tuesday = date(2026, 12, 22)
           expected = set()
-          for i in range(105):
+          for i in range(104):
               day = first_tuesday + timedelta(
                   weeks=i // 2,
                   days=0 if i % 2 == 0 else 4,
@@ -417,19 +417,12 @@ jobs:
                       continue
 
           confirmed = expected & found
-          print(f"Confirmed scheduled Long slots: {len(confirmed)}/105")
           missing = expected - found
+          print(f"Confirmed scheduled Long slots: {len(confirmed)}/104")
           if missing:
-              print(f"{len(missing)} slots remain. Daily retry queue stays enabled.")
-              raise SystemExit(0)
-
-          print("All 105 slots are confirmed private with publishAt. Disabling recurring producers.")
-          subprocess.run(
-              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/daily-podcast.yml/disable"],
-              check=True,
-          )
-          subprocess.run(
-              ["gh", "api", "-X", "PUT", "repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/workflows/bulk-schedule.yml/disable"],
-              check=True,
-          )
+              print(f"{len(missing)} slots remain; daily retry queue stays enabled.")
+              for slot in sorted(missing)[:10]:
+                  print(f"MISSING {slot.isoformat()}")
+          else:
+              print("All 104 Long slots are confirmed; workflow remains ENABLED.")
           PY

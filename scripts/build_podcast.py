@@ -49,8 +49,8 @@ REQUIRES_NEWS = True  # Legacy mode; the evergreen pipeline disables this.
 # GEMINI MODELS
 # ============================================================
 
-GEMINI_TEXT_MODEL = "gemini-3.8-flash"
-GEMINI_TEXT_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"
+GEMINI_TEXT_FALLBACKS = ["gemini-3.1-flash-lite", "gemini-3.8-flash"]
 GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 
 

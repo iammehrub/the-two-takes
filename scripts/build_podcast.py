@@ -274,11 +274,11 @@ Choose ONE highly relatable, specific real-life situation or problem that an Eng
 Potential territory includes travel problems, first-day-at-work moments, group conversations, online meetings, renting a room, customer service, making plans, misunderstandings, interviews, social invitations and listening traps. Select a fresh angle not already covered above.
 The episode must teach practical English naturally through an entertaining conversation—not sound like a classroom lecture.
 
-Write an ORIGINAL two-host script of 380–420 spoken words, with at least 20 dialogue turns and balanced participation.
+Write an ORIGINAL two-host script of 650–750 spoken words, with at least 30 dialogue turns and balanced participation. Aim for a focused 5–6 minute episode, not a padded lecture.
 
 RETENTION STRUCTURE:
-1. Open immediately with a 1–2 sentence cold hook: a specific problem, surprising line or moment of tension. No greeting, channel introduction or "welcome back".
-2. Start the real situation immediately. Make viewers want to know what happens next.
+1. Open in the middle of a specific real-life moment with a short spoken line that creates immediate curiosity. No greeting, channel introduction, generic question or "welcome back".
+2. By 10 seconds, make the problem and the viewer's reason to stay unmistakable. Delay explanations until after the scene has started.
 3. Let Himel and Niha react like real people, ask follow-up questions and occasionally disagree.
 4. Teach 3–5 useful, natural expressions in context. Explain meaning briefly without breaking the conversation.
 5. Include one realistic mistake or misunderstanding and show a natural correction.
@@ -291,8 +291,9 @@ WRITING RULES:
 - No repeated hook formula, repeated dialogue beats or recycled examples from recent episodes.
 - Do not invent statistics, quotes or factual claims.
 - Accurate, useful English; no awkward textbook phrases.
-- The first 10 seconds must deliver the episode's central promise.
-- Make the title compelling, specific and accurate. Avoid repeating the thumbnail wording.
+- The first 10 seconds must deliver a concrete problem, not a general promise.
+- Build one clear mini-story: situation, complication, natural reactions, useful phrases, resolution and a short viewer practice.
+- Make the title compelling, specific and accurate, under 60 characters. Vary title structures; do not begin more than one title in every five episodes with "How to". Avoid repeating the thumbnail wording.
 - Thumbnail text must be 2–4 short words, readable on a phone, and create curiosity without misleading viewers.
 
 Return ONLY these fields, with no Markdown fences or extra commentary:
@@ -438,11 +439,11 @@ END_SCRIPT
 
     print(f"Parsed episode: {word_count} script words")
 
-    if not 380 <= word_count <= 420:
+    if not 650 <= word_count <= 750:
         debug_file = WORK / "gemini_episode_raw.txt"
         debug_file.write_text(text, encoding="utf-8")
         raise RuntimeError(
-            f"Generated script has {word_count} words; expected 380–420 for the 3-minute format. "
+            f"Generated script has {word_count} words; expected 650–750 for the 5–6 minute format. "
             f"Raw response saved to: {debug_file}"
         )
 

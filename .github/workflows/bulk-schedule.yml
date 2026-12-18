@@ -94,8 +94,8 @@ jobs:
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
                   })
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"batch_day={batch_day}\\n")
-              out.write("matrix=" + json.dumps({"include": entries}, separators=(",", ":")) + "\\n")
+              out.write(f"batch_day={batch_day}\n")
+              out.write("matrix=" + json.dumps({"include": entries}, separators=(",", ":")) + "\n")
           print(f"Bangladesh date: {today}; batch day: {batch_day}; episode pairs in this batch: {len(entries)}")
           if entries:
               print(f"Slot range: {entries[0]['long_publish_at']} through {entries[-1]['short_publish_at']}")
@@ -211,7 +211,7 @@ jobs:
           upload_dir = Path("data/youtube_uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
           (upload_dir / f"{info['video_id']}.json").write_text(
-              json.dumps(info, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           PY
           git config user.name "github-actions[bot]"

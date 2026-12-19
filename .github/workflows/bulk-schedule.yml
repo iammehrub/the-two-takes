@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # Daily recovery; successful batches self-dispatch the next two-pair batch.
+    # Daily recovery; successful batches self-dispatch the next three-pair batch.
     - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
     inputs:
@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: main
-      - name: Calculate today's 2 one-year publishing slots
+      - name: Calculate today's 3 one-year publishing slots
         id: matrix
         env:
           TZ: Asia/Dhaka

@@ -1445,9 +1445,44 @@ def youtube_upload_one_short(topic):
             )
             print(f"Short scheduled: {result['link']}")
         except Exception as exc:
+            # Preserve the actual YouTube API reason. The scheduler finalizer
+            # uses uploadLimitExceeded/quotaExceeded to avoid same-day retries.
+            root_cause = f"{type(exc).__name__}: {exc}"
+            raw_content = getattr(exc, "content", b"")
+            if isinstance(raw_content, bytes):
+                raw_content = raw_content.decode("utf-8", errors="replace")
+            if raw_content:
+                try:
+                    api_error = json.loads(raw_content).get("error", {})
+                    reasons = [
+                        str(item.get("reason", "")).strip()
+                        for item in api_error.get("errors", [])
+                        if isinstance(item, dict) and item.get("reason")
+                    ]
+                    api_message = str(api_error.get("message", "")).strip()
+                    if reasons:
+                        root_cause += "; API reason: " + ",".join(dict.fromkeys(reasons))
+                    if api_message:
+                        root_cause += "; API message: " + api_message
+                except (TypeError, ValueError, json.JSONDecodeError):
+                    # Do not print arbitrary raw response bodies; the exception
+                    # message above remains available for diagnosis.
+                    pass
+            failure = {
+                "attempted_at": datetime.now(timezone.utc).isoformat(),
+                "publish_at": publish_time.isoformat(timespec="seconds"),
+                "short_file": short_file.name,
+                "error_type": type(exc).__name__,
+                "error": root_cause[:1200],
+            }
+            (WORK / "youtube_shorts_failure.json").write_text(
+                json.dumps(failure, ensure_ascii=False, indent=2) + "\\n",
+                encoding="utf-8",
+            )
+            print("YOUTUBE_SHORT_SCHEDULE_FAILURE: " + root_cause)
             raise RuntimeError(
-                f"Short candidate {day_offset} could not be scheduled; failing the run "
-                "so the missed Short is visible and recoverable."
+                f"Short candidate {day_offset} could not be scheduled. "
+                f"Root cause: {root_cause}"
             ) from exc
 
     if len(results) != len(day_offsets):

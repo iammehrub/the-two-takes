@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-two-takes-104-slot-two-pair-controlled-retry-v3",
+  "batch": "2026-12-19-two-takes-104-slot-two-pair-controlled-retry-v4",
   "intent": "Continue the active 104-slot 52-week Two Takes schedule. Create exactly two original episodes per run; each run schedules two private Long uploads and their matching Shorts at 08:00 Asia/Dhaka on Tuesday/Saturday slots and the following day. Skip already-confirmed Long slots, persist each confirmed upload, and keep scheduler workflows enabled."
 }

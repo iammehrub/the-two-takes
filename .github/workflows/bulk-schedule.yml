@@ -515,6 +515,11 @@ jobs:
                       upload_limit_hit = (
                           "uploadLimitExceeded" in failure_text
                           or "quotaExceeded" in failure_text
+                          or (
+                              "rateLimitExceeded" in failure_text
+                              and "Video Uploads per day" in failure_text
+                          )
+                          or "YOUTUBE_DAILY_UPLOAD_LIMIT_REACHED" in failure_text
                       )
                   except (OSError, subprocess.SubprocessError) as exc:
                       print(f"Could not inspect failed logs for upload-limit markers: {type(exc).__name__}")

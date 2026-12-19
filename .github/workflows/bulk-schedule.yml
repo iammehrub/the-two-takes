@@ -218,7 +218,7 @@ jobs:
     if: needs.prepare.outputs.matrix != '{"include":[]}'
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90

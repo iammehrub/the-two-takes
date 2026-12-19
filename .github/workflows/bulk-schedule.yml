@@ -7,7 +7,7 @@ on:
       - ".github/batch-queue/trigger.json"
   schedule:
     # Daily recovery; one pair is produced per run to respect the channel's upload allowance.
-    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
+    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — one controlled daily retry window; quota recovery is YouTube-controlled
   workflow_dispatch:
     inputs:
       retry_round:
@@ -498,56 +498,12 @@ jobs:
               print(f"{len(missing)} slots remain; daily retry queue stays enabled.")
               for slot in sorted(missing)[:10]:
                   print(f"MISSING {slot.isoformat()}")
-              retry_round = int(os.environ.get("RETRY_ROUND", "0") or 0)
-              schedule_result = os.environ.get("SCHEDULE_RESULT", "")
-              run_id = os.environ.get("GITHUB_RUN_ID", "")
-              upload_limit_hit = False
-              if schedule_result in {"failure", "cancelled"} and run_id:
-                  try:
-                      failed_logs = subprocess.run(
-                          ["gh", "run", "view", run_id, "--log-failed"],
-                          check=False,
-                          capture_output=True,
-                          text=True,
-                          timeout=90,
-                      )
-                      failure_text = (failed_logs.stdout or "") + "\\n" + (failed_logs.stderr or "")
-                      upload_limit_hit = (
-                          "uploadLimitExceeded" in failure_text
-                          or "quotaExceeded" in failure_text
-                          or (
-                              "rateLimitExceeded" in failure_text
-                              and "Video Uploads per day" in failure_text
-                          )
-                          or "YOUTUBE_DAILY_UPLOAD_LIMIT_REACHED" in failure_text
-                      )
-                  except (OSError, subprocess.SubprocessError) as exc:
-                      print(f"Could not inspect failed logs for upload-limit markers: {type(exc).__name__}")
-              dispatch_retry_round = None
               if schedule_result == "success":
-                  print("DAILY_BATCH_SUCCESS: one pair is complete; next batch waits for the next daily 16:15 Asia/Dhaka recovery window.")
-              elif upload_limit_hit:
-                  print("YOUTUBE_UPLOAD_LIMIT_REACHED: do not retry this batch today; daily cron remains enabled.")
-              elif schedule_result in {"failure", "cancelled"} and retry_round < 1:
-                  import time
-                  print("TRANSIENT_BATCH_FAILURE: one failed/missing pair will be retried once after 90 seconds.")
-                  time.sleep(90)
-                  dispatch_retry_round = 1
+                  print("DAILY_BATCH_SUCCESS: today's one-pair batch finished; remaining slots wait for the next daily 16:15 Asia/Dhaka run.")
               elif schedule_result in {"failure", "cancelled"}:
-                  print("RETRY_LIMIT_REACHED: daily cron remains enabled as the next recovery path.")
-              if dispatch_retry_round is not None:
-                  repo = os.environ["GITHUB_REPOSITORY"]
-                  subprocess.run(
-                      ["gh", "api", "-X", "POST",
-                       f"repos/{repo}/actions/workflows/bulk-schedule.yml/dispatches",
-                       "-f", "ref=main",
-                       "-f", f"inputs[retry_round]={dispatch_retry_round}"],
-                      check=True,
-                  )
-                  if schedule_result == "success":
-                      print("NEXT_BATCH_DISPATCHED: next daily one-pair batch queued serially.")
-                  else:
-                      print("FAILED_PAIR_RETRY_DISPATCHED: the prepare job will skip already-confirmed uploads.")
+                  print(f"BATCH_FAILED_NO_SAME_DAY_RETRY: result={schedule_result}; missing slots remain queued for the next daily 16:15 Asia/Dhaka run.")
+              else:
+                  print(f"QUEUE_PENDING: schedule result={schedule_result!r}; missing slots remain queued for the next daily run.")
           else:
               print("All 104 Long slots are confirmed; workflow remains ENABLED.")
           PY

@@ -9,6 +9,12 @@ on:
     # Daily recovery; successful batches self-dispatch the next two-pair batch.
     - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
+    inputs:
+      retry_round:
+        description: "Automatic one-time retry counter for a failed batch"
+        required: false
+        default: 0
+        type: number
 
 permissions:
   actions: write
@@ -196,7 +202,7 @@ jobs:
                       "long_publish_at": long_at.isoformat(timespec="seconds"),
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
                   })
-                  if len(entries) >= 2:
+                  if len(entries) >= 3:
                       break
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"batch_day={batch_day}\n")
@@ -212,7 +218,7 @@ jobs:
     if: needs.prepare.outputs.matrix != '{"include":[]}'
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -389,6 +395,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SCHEDULE_RESULT: ${{ needs.schedule-episodes.result }}
+          RETRY_ROUND: ${{ github.event.inputs.retry_round || '0' }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -430,17 +437,32 @@ jobs:
               print(f"{len(missing)} slots remain; daily retry queue stays enabled.")
               for slot in sorted(missing)[:10]:
                   print(f"MISSING {slot.isoformat()}")
-              if os.environ.get("SCHEDULE_RESULT") == "success":
+              retry_round = int(os.environ.get("RETRY_ROUND", "0") or 0)
+              schedule_result = os.environ.get("SCHEDULE_RESULT", "")
+              dispatch_retry_round = None
+              if schedule_result == "success":
+                  dispatch_retry_round = 0
+                  print("BATCH_SUCCESS: queueing the next three-pair batch.")
+              elif schedule_result in {"failure", "cancelled"} and retry_round < 1:
+                  import time
+                  print("BATCH_FAILURE: one failed/missing pair will be retried once after 90 seconds.")
+                  time.sleep(90)
+                  dispatch_retry_round = 1
+              elif schedule_result in {"failure", "cancelled"}:
+                  print("RETRY_LIMIT_REACHED: daily cron remains enabled as the next recovery path.")
+              if dispatch_retry_round is not None:
                   repo = os.environ["GITHUB_REPOSITORY"]
                   subprocess.run(
                       ["gh", "api", "-X", "POST",
                        f"repos/{repo}/actions/workflows/bulk-schedule.yml/dispatches",
-                       "-f", "ref=main"],
+                       "-f", "ref=main",
+                       "-f", f"inputs[retry_round]={dispatch_retry_round}"],
                       check=True,
                   )
-                  print("NEXT_BATCH_DISPATCHED: the next two-pair batch is queued serially.")
-              else:
-                  print("Batch had a failure; the daily cron will retry without wasting remaining quota.")
+                  if schedule_result == "success":
+                      print("NEXT_BATCH_DISPATCHED: next three-pair batch queued serially.")
+                  else:
+                      print("FAILED_PAIR_RETRY_DISPATCHED: the prepare job will skip already-confirmed uploads.")
           else:
               print("All 104 Long slots are confirmed; workflow remains ENABLED.")
           PY

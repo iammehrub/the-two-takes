@@ -1,17 +1,8 @@
 name: Daily Podcast Schedule Watchdog
 
 on:
-  schedule:
-    # Recovery checks only on Tuesday, Thursday and Saturday (Asia/Dhaka).
-    # Primary upload: 08:17; checks follow at 08:32, 09:02, 09:32 and 10:02.
-    - cron: '32 8 * * 2,4,6'
-      timezone: "Asia/Dhaka"
-    - cron: '2 9 * * 2,4,6'
-      timezone: "Asia/Dhaka"
-    - cron: '32 9 * * 2,4,6'
-      timezone: "Asia/Dhaka"
-    - cron: '2 10 * * 2,4,6'
-      timezone: "Asia/Dhaka"
+  # Manual-only. Scheduled pair publishing is handled by bulk-schedule.yml.
+  # Do not trigger the legacy immediate-publication workflow automatically.
   workflow_dispatch:
 
 permissions:

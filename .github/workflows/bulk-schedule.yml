@@ -507,8 +507,7 @@ jobs:
                       print(f"Could not inspect failed logs for upload-limit markers: {type(exc).__name__}")
               dispatch_retry_round = None
               if schedule_result == "success":
-                  dispatch_retry_round = 0
-                  print("BATCH_SUCCESS: queueing the next daily one-pair batch.")
+                  print("DAILY_BATCH_SUCCESS: one pair is complete; next batch waits for the next daily 16:15 Asia/Dhaka recovery window.")
               elif upload_limit_hit:
                   print("YOUTUBE_UPLOAD_LIMIT_REACHED: do not retry this batch today; daily cron remains enabled.")
               elif schedule_result in {"failure", "cancelled"} and retry_round < 1:

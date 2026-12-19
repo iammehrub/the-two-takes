@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # Daily recovery; successful batches self-dispatch the next three-pair batch.
+    # Daily recovery; one pair is produced per run to respect the channel's upload allowance.
     - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
     inputs:
@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: main
-      - name: Calculate today's 3 one-year publishing slots
+      - name: Calculate today's 1 one-year publishing slot
         id: matrix
         env:
           TZ: Asia/Dhaka
@@ -202,7 +202,7 @@ jobs:
                       "long_publish_at": long_at.isoformat(timespec="seconds"),
                       "short_publish_at": short_at.isoformat(timespec="seconds"),
                   })
-                  if len(entries) >= 3:
+                  if len(entries) >= 1:
                       break
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"batch_day={batch_day}\n")
@@ -508,7 +508,7 @@ jobs:
               dispatch_retry_round = None
               if schedule_result == "success":
                   dispatch_retry_round = 0
-                  print("BATCH_SUCCESS: queueing the next three-pair batch.")
+                  print("BATCH_SUCCESS: queueing the next daily one-pair batch.")
               elif upload_limit_hit:
                   print("YOUTUBE_UPLOAD_LIMIT_REACHED: do not retry this batch today; daily cron remains enabled.")
               elif schedule_result in {"failure", "cancelled"} and retry_round < 1:
@@ -528,7 +528,7 @@ jobs:
                       check=True,
                   )
                   if schedule_result == "success":
-                      print("NEXT_BATCH_DISPATCHED: next three-pair batch queued serially.")
+                      print("NEXT_BATCH_DISPATCHED: next daily one-pair batch queued serially.")
                   else:
                       print("FAILED_PAIR_RETRY_DISPATCHED: the prepare job will skip already-confirmed uploads.")
           else:

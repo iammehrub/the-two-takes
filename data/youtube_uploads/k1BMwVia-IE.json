@@ -1,0 +1,22 @@
+{
+  "video_id": "k1BMwVia-IE",
+  "title": "How to Ask a Neighbour for a Small Favour in English",
+  "topic": "How to Ask a Neighbour for a Small Favour",
+  "link": "https://youtu.be/k1BMwVia-IE",
+  "kind": "Podcast",
+  "privacy": "private",
+  "scheduled_for": "2027-06-19T02:00:00Z",
+  "thumbnail_uploaded": true,
+  "published": "2026-12-19T05:04:42Z",
+  "timezone": "Asia/Dhaka",
+  "pair_status": "short_pending",
+  "shorts": [],
+  "short_scheduled_for": "2027-06-20T02:00:00Z",
+  "short_failure": {
+    "status": "not_scheduled",
+    "reason": "Short candidate failed in legacy run; the old logger did not expose the underlying YouTube API reason.",
+    "recovery_required": true
+  },
+  "source_run_id": 50446133104,
+  "source_job_id": 155653576903
+}

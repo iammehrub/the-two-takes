@@ -345,6 +345,56 @@ def make_episode(news=None):
         "How to Talk About a Film You Just Watched",
         "How to Change a Meeting Time Politely",
         "Listen and Answer: Someone Gives You New Directions",
+        "How to Ask Someone to Repeat a Street Address Slowly",
+        "How to Spell Your Name Clearly During a Phone Call",
+        "How to Explain That a Phone Call Was Disconnected",
+        "Can You Understand a Train Platform Change Announcement?",
+        "How to Ask for a Quiet Table at a Busy Restaurant",
+        "How to Tell a Server Your Order Is Incorrect Politely",
+        "How to Check Whether a Meal Contains a Specific Ingredient",
+        "How to Ask a Hotel to Fix the Room Wi-Fi",
+        "How to Request Luggage Storage Before Check-In",
+        "How to Report a Lost Item on a Train",
+        "How to Ask Whether a Local Bus Stops Near a Landmark",
+        "How to Request an Extension for a Work or Study Deadline",
+        "How to Tell a Friend You Need to Leave an Event Early",
+        "How to Decline a Weekend Invitation Politely",
+        "How to Ask a Neighbour to Turn Down Loud Music",
+        "How to Explain a Wrong Name on a Hotel Booking",
+        "How to Ask About a Product Repair Warranty",
+        "How to Reschedule a Delivery When Nobody Is Home",
+        "How to Give Clear Delivery Instructions to a Driver",
+        "Can You Follow a Customer-Service Call About a Damaged Parcel?",
+        "How to Ask for a Different Seat at a Cinema",
+        "How to Borrow a Charger and Return It the Same Day",
+        "How to Make a Polite Request During a Group Project",
+        "How to Ask Someone to Wait While You Check a Detail",
+        "How to Explain That a Parcel Was Left at the Wrong Door",
+        "How to Use a Self-Service Check-In Kiosk at an Airport",
+        "How to Ask for Feedback After a Job Interview",
+        "How to Ask a Roommate to Share Household Tasks",
+        "How to Explain a Change of Address to a Service Provider",
+        "How to Ask a Bank Clerk to Explain a Form",
+        "Can You Return an Item Without a Receipt? English Practice",
+        "How to Ask a Receptionist to Call You When It Is Your Turn",
+        "How to Give Directions Inside a Large Office Building",
+        "Can You Understand a Restaurant Reservation Mix-Up?",
+        "How to Explain That You Have Arrived at the Wrong Entrance",
+        "How to Ask a Shop Assistant to Check Stock in Another Branch",
+        "How to Ask a Colleague to Clarify One Part of a Request",
+        "How to Tell a Group You Have Not Read the Shared Document Yet",
+        "How to Ask for a Written Confirmation After a Phone Call",
+        "How to Explain That You Need a Moment to Find the Right Words",
+        "How to Ask a Service Desk to Update Your Contact Details",
+        "How to Politely Correct Someone Who Mispronounces Your Name",
+        "How to Ask a Host Where to Put Your Coat and Bag",
+        "How to Check Whether a Public Place Has Free Wi-Fi",
+        "Can You Understand a Short Announcement in a Shopping Centre?",
+        "How to Ask a Colleague to Take Over One Small Task",
+        "How to Explain That You Cannot Open an Email Attachment",
+        "How to Ask for the Next Available Appointment Slot",
+        "How to Tell a Taxi Driver the Best Place to Stop",
+        "How to Ask a Friend to Confirm the Meeting Point",
     ]
 
     current_stories = []
@@ -371,7 +421,10 @@ def make_episode(news=None):
 
     trend_context = "(Disabled: this channel now covers practical English learning only.)"
     batch_story_seed = os.environ.get("BATCH_STORY_SEED", "").strip()
-    topic_bank = [batch_story_seed] if batch_story_seed else fallback_topic_bank
+    # A batch seed is a preference, not the only available topic. If that seed
+    # overlaps a recent episode, continue with unused fallback ideas instead
+    # of failing the entire scheduled slot.
+    topic_bank = ([batch_story_seed] if batch_story_seed else []) + fallback_topic_bank
     if batch_story_seed:
         print(f"BULK_STORY_SEED_ACTIVE: {batch_story_seed[:180]}")
 

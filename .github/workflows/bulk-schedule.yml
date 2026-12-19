@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/batch-queue/trigger.json"
   schedule:
-    # A finite seven-day batch; the final successful day disables all producers.
+    # Daily recovery; successful batches self-dispatch the next two-pair batch.
     - cron: "15 3 * * *" # 09:15 Asia/Dhaka
   workflow_dispatch:
 
@@ -384,10 +384,15 @@ jobs:
         with:
           ref: main
       - name: Verify Long schedules; keep producers enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULE_RESULT: ${{ needs.schedule-episodes.result }}
         run: |
           set -euo pipefail
           python - <<'PY'
           import json
+          import os
+          import subprocess
           from datetime import date, datetime, time, timedelta, timezone
           from pathlib import Path
           from zoneinfo import ZoneInfo
@@ -423,6 +428,17 @@ jobs:
               print(f"{len(missing)} slots remain; daily retry queue stays enabled.")
               for slot in sorted(missing)[:10]:
                   print(f"MISSING {slot.isoformat()}")
+              if os.environ.get("SCHEDULE_RESULT") == "success":
+                  repo = os.environ["GITHUB_REPOSITORY"]
+                  subprocess.run(
+                      ["gh", "api", "-X", "POST",
+                       f"repos/{repo}/actions/workflows/bulk-schedule.yml/dispatches",
+                       "-f", "ref=main"],
+                      check=True,
+                  )
+                  print("NEXT_BATCH_DISPATCHED: the next two-pair batch is queued serially.")
+              else:
+                  print("Batch had a failure; the daily cron will retry without wasting remaining quota.")
           else:
               print("All 104 Long slots are confirmed; workflow remains ENABLED.")
           PY

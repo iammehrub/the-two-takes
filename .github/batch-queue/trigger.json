@@ -1,4 +1,4 @@
 {
-  "batch": "2026-12-19-two-takes-104-slot-two-pair-autocontinue-v5",
-  "intent": "Continue the active 104-slot 52-week Two Takes schedule. Create exactly two original episodes per run; each run schedules two private Long uploads and their matching Shorts at 08:00 Asia/Dhaka on Tuesday/Saturday slots and the following day. Skip already-confirmed Long slots, persist each confirmed upload, and auto-dispatch the next serial batch only after both episodes succeed. Stop after a failed batch and retry on daily cron. Keep workflows enabled."
+  "batch": "2026-12-19-two-takes-104-slot-three-pair-autocontinue-v6",
+  "intent": "Continue the active 104-slot 52-week Two Takes schedule. Create up to three original episodes per run; each run schedules three private Long uploads and their matching Shorts at 08:00 Asia/Dhaka on Tuesday/Saturday slots and the following day. Skip already-confirmed Long slots, persist each confirmed upload, and auto-dispatch the next serial batch only after all selected episodes succeed. If YouTube reports uploadLimitExceeded or quotaExceeded, do not retry the same day; leave the daily cron enabled. For other transient failures, retry the incomplete slots once. Keep workflows enabled."
 }

@@ -7,7 +7,7 @@ on:
       - ".github/batch-queue/trigger.json"
   schedule:
     # Daily recovery; successful batches self-dispatch the next two-pair batch.
-    - cron: "15 3 * * *" # 09:15 Asia/Dhaka
+    - cron: "15 10 * * *" # 16:15 Asia/Dhaka — after free-provider daily quota reset
   workflow_dispatch:
 
 permissions:

@@ -322,8 +322,8 @@ jobs:
               print("SHORT_SCHEDULED", item["video_id"], item["scheduled_for"])
           PY
 
-      - name: Persist unique YouTube upload record
-        if: success()
+      - name: Persist unique YouTube upload record, including Short-pending Longs
+        if: always() && hashFiles('work/youtube_upload.json') != ''
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -338,6 +338,7 @@ jobs:
 
             python - <<'PY'
           import json
+          import os
           from datetime import datetime, timezone
           from pathlib import Path
 
@@ -350,6 +351,29 @@ jobs:
               raise RuntimeError("YouTube upload record has no video_id.")
           if info.get("privacy") != "private" or not info.get("scheduled_for"):
               raise RuntimeError("Refusing to persist an upload that is not confirmed scheduled.")
+          shorts_path = Path("work/youtube_shorts.json")
+          shorts_info = []
+          if shorts_path.is_file():
+              try:
+                  candidate = json.loads(shorts_path.read_text(encoding="utf-8"))
+                  if isinstance(candidate, list):
+                      shorts_info = [
+                          item for item in candidate
+                          if isinstance(item, dict) and item.get("video_id") and item.get("scheduled_for")
+                      ]
+              except (OSError, ValueError, json.JSONDecodeError):
+                  shorts_info = []
+          info["shorts"] = shorts_info
+          info["pair_status"] = "complete" if shorts_info else "short_pending"
+          info["short_failure"] = None
+          failure_path = Path("work/youtube_shorts_failure.json")
+          if failure_path.is_file():
+              try:
+                  info["short_failure"] = json.loads(failure_path.read_text(encoding="utf-8"))
+              except (OSError, ValueError, json.JSONDecodeError):
+                  info["short_failure"] = {"error": "Could not parse Shorts failure diagnostic."}
+          info["source_run_id"] = os.environ.get("GITHUB_RUN_ID", "")
+          info["source_slot_index"] = os.environ.get("BATCH_SLOT_INDEX", "")
           info["notified_at"] = datetime.now(timezone.utc).isoformat()
           upload_dir = Path("data/youtube_uploads")
           upload_dir.mkdir(parents=True, exist_ok=True)
@@ -428,6 +452,8 @@ jobs:
               expected.add(at.astimezone(timezone.utc))
 
           found = set()
+          complete_pair_slots = set()
+          short_pending_slots = set()
           root = Path("data/youtube_uploads")
           if root.exists():
               for path in root.glob("*.json"):
@@ -437,13 +463,24 @@ jobs:
                       privacy = record.get("privacy")
                       if scheduled and privacy == "private":
                           stamp = datetime.fromisoformat(str(scheduled).replace("Z", "+00:00"))
-                          found.add(stamp.astimezone(timezone.utc))
+                          slot = stamp.astimezone(timezone.utc)
+                          found.add(slot)
+                          # Older records were persisted only after both upload
+                          # confirmations passed, so a missing pair_status means complete.
+                          if record.get("pair_status") == "short_pending":
+                              short_pending_slots.add(slot)
+                          else:
+                              complete_pair_slots.add(slot)
                   except (OSError, ValueError, json.JSONDecodeError):
                       continue
 
           confirmed = expected & found
+          complete_pairs = expected & complete_pair_slots
+          short_pending = expected & short_pending_slots
           missing = expected - found
           print(f"Confirmed scheduled Long slots: {len(confirmed)}/104")
+          print(f"Complete Long+Short pairs: {len(complete_pairs)}/104")
+          print(f"Long scheduled but Short pending: {len(short_pending)}")
           if missing:
               print(f"{len(missing)} slots remain; daily retry queue stays enabled.")
               for slot in sorted(missing)[:10]:

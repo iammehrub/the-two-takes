@@ -439,13 +439,33 @@ jobs:
                   print(f"MISSING {slot.isoformat()}")
               retry_round = int(os.environ.get("RETRY_ROUND", "0") or 0)
               schedule_result = os.environ.get("SCHEDULE_RESULT", "")
+              run_id = os.environ.get("GITHUB_RUN_ID", "")
+              upload_limit_hit = False
+              if schedule_result in {"failure", "cancelled"} and run_id:
+                  try:
+                      failed_logs = subprocess.run(
+                          ["gh", "run", "view", run_id, "--log-failed"],
+                          check=False,
+                          capture_output=True,
+                          text=True,
+                          timeout=90,
+                      )
+                      failure_text = (failed_logs.stdout or "") + "\\n" + (failed_logs.stderr or "")
+                      upload_limit_hit = (
+                          "uploadLimitExceeded" in failure_text
+                          or "quotaExceeded" in failure_text
+                      )
+                  except (OSError, subprocess.SubprocessError) as exc:
+                      print(f"Could not inspect failed logs for upload-limit markers: {type(exc).__name__}")
               dispatch_retry_round = None
               if schedule_result == "success":
                   dispatch_retry_round = 0
                   print("BATCH_SUCCESS: queueing the next three-pair batch.")
+              elif upload_limit_hit:
+                  print("YOUTUBE_UPLOAD_LIMIT_REACHED: do not retry this batch today; daily cron remains enabled.")
               elif schedule_result in {"failure", "cancelled"} and retry_round < 1:
                   import time
-                  print("BATCH_FAILURE: one failed/missing pair will be retried once after 90 seconds.")
+                  print("TRANSIENT_BATCH_FAILURE: one failed/missing pair will be retried once after 90 seconds.")
                   time.sleep(90)
                   dispatch_retry_round = 1
               elif schedule_result in {"failure", "cancelled"}:

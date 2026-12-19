@@ -47,9 +47,13 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
-          # Avoid creating duplicate uploads when an interrupted batch is retried.
+          # Avoid duplicate Long uploads and enforce one batch per Bangladesh
+          # day. Count both scheduled and immediate-publication records because
+          # YouTube's Video Uploads daily cap is shared by this channel workflow.
           already_scheduled_long = set()
+          uploads_today = set()
           upload_dir = Path("data/youtube_uploads")
+          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           if upload_dir.exists():
               for record_path in upload_dir.glob("*.json"):
                   try:
@@ -58,12 +62,16 @@ jobs:
                       if scheduled and record.get("privacy") == "private":
                           parsed = datetime.fromisoformat(scheduled.replace("Z", "+00:00"))
                           already_scheduled_long.add(parsed.astimezone(timezone.utc))
+                      uploaded_at = str(record.get("published") or record.get("notified_at") or "").strip()
+                      if uploaded_at:
+                          uploaded_stamp = datetime.fromisoformat(uploaded_at.replace("Z", "+00:00"))
+                          if uploaded_stamp.astimezone(ZoneInfo("Asia/Dhaka")).date() == today:
+                              uploads_today.add(str(record.get("video_id") or record_path.stem))
                   except (OSError, ValueError, json.JSONDecodeError):
                       continue
 
           start_date = date(2026, 12, 18)
           first_tuesday = date(2026, 12, 22)
-          today = datetime.now(ZoneInfo("Asia/Dhaka")).date()
           batch_day = (today - start_date).days
           themes = [
               "a visitor asks a community centre how to enrol in a weekend art class and whether a trial session is available",
@@ -181,7 +189,12 @@ jobs:
           entries = []
           # Fill the earliest unscheduled slots first. Failed slots remain at
           # the front of the queue and are retried in the next daily batch.
-          if batch_day >= 0:
+          if uploads_today:
+              print(
+                  f"Daily upload guard: {len(uploads_today)} YouTube video(s) already uploaded today; "
+                  "this repository will not start another pair until the next daily window."
+              )
+          if batch_day >= 0 and not uploads_today:
               for slot_index in range(104):
                   slot_date = first_tuesday + timedelta(
                       weeks=slot_index // 2,

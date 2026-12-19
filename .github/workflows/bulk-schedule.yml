@@ -302,7 +302,17 @@ jobs:
           import json
           from pathlib import Path
           long_info = json.loads(Path("work/youtube_upload.json").read_text(encoding="utf-8"))
-          shorts_info = json.loads(Path("work/youtube_shorts.json").read_text(encoding="utf-8"))
+          shorts_path = Path("work/youtube_shorts.json")
+          if not shorts_path.exists():
+              failure_path = Path("work/youtube_shorts_failure.json")
+              if failure_path.exists():
+                  failure = json.loads(failure_path.read_text(encoding="utf-8"))
+                  raise SystemExit(
+                      "Short scheduling failed: "
+                      + str(failure.get("error", "unknown YouTube API error"))
+                  )
+              raise SystemExit("Short scheduling failed: no Shorts result or diagnostic record was produced.")
+          shorts_info = json.loads(shorts_path.read_text(encoding="utf-8"))
           if not long_info.get("video_id") or long_info.get("privacy") != "private" or not long_info.get("scheduled_for"):
               raise SystemExit("Long video did not return a private scheduled upload record.")
           if not shorts_info or any(not x.get("video_id") or not x.get("scheduled_for") for x in shorts_info):
@@ -375,6 +385,7 @@ jobs:
           path: |
             work/youtube_upload.json
             work/youtube_shorts.json
+            work/youtube_shorts_failure.json
             work/production_report.json
             work/production_report.txt
             work/thumbnail.jpg

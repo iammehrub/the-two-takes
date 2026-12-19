@@ -1476,7 +1476,7 @@ def youtube_upload_one_short(topic):
                 "error": root_cause[:1200],
             }
             (WORK / "youtube_shorts_failure.json").write_text(
-                json.dumps(failure, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(failure, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
             print("YOUTUBE_SHORT_SCHEDULE_FAILURE: " + root_cause)

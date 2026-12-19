@@ -217,25 +217,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Refresh latest main with bounded retry before production
-        run: |
-          set -euo pipefail
-          refreshed=false
-          for attempt in 1 2 3; do
-            echo "Refreshing main branch (attempt ${attempt}/3)."
-            if timeout 45s git fetch --no-tags --depth=1 origin main; then
-              git reset --hard FETCH_HEAD
-              git clean -fd
-              refreshed=true
-              break
-            fi
-            echo "Git fetch did not complete; retrying."
-            sleep $((attempt * 5))
-          done
-          if [[ "$refreshed" != "true" ]]; then
-            echo "Could not refresh main after three bounded attempts."
-            exit 1
-          fi
+      - name: Check out latest main so duplicate protection sees prior batch episodes
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          ref: main
+          fetch-depth: 1
 
       - name: Install system packages
         run: |

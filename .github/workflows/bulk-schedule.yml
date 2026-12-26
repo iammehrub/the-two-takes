@@ -454,6 +454,8 @@ jobs:
           from pathlib import Path
           from zoneinfo import ZoneInfo
 
+          schedule_result = os.environ.get("SCHEDULE_RESULT", "unknown")
+
           first_tuesday = date(2026, 12, 22)
           expected = set()
           for i in range(104):
